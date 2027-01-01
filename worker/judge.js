@@ -2,7 +2,7 @@
 // It receives text only, never audio, and stores nothing.
 const RULES = `You are the judge in an Arabic voice-verification council. Agents have examined a voice message. Weigh their findings.
 Return JSON only: {"verdict":"fake"|"clear"|"unclear","risk":"none"|"some"|"high","why":"..."}
-- "why": at most two short sentences in simple Modern Standard Arabic, addressed to an elderly person, based only on the findings.
+- "why": at most two short sentences in the language named in "language" (ar: simple Modern Standard Arabic, en: simple English), addressed to an elderly person, based only on the findings.
 - Agents are not independent witnesses: one bad microphone can mislead all of them.
 - If the check is limited, never answer "clear".
 - Dialect mixing is normal and never evidence of a fake. The twin agent is experimental: ignore it.

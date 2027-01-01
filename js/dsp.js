@@ -101,7 +101,7 @@ export function measure(x) {
     duration: x.length / SR, speech, snr: top - floor, band, clipped: clipped / x.length,
     pauses: t(pauses), breaths: t(breaths), longest: t([longest])[0],
     dead: t(inner), deadSeconds: inner.reduce((s, [a, b]) => s + sec(b - a), 0),
-    beds, jump, level: Array.from(level), top, floor
+    beds, jump, level: Array.from(level), flat: Array.from(flat), top, floor
   };
 }
 

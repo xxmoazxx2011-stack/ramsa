@@ -4,80 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>رمسة: هل هذا الصوت حقيقي؟</title>
-<meta name="description" content="نموذج أولي يفحص الرسائل الصوتية العربية، ويوضح هل تبدو مزيفة، ولماذا، وماذا تفعل الآن. يعمل داخل متصفحك.">
-<meta name="theme-color" content="#0B2545">
+<meta name="description" content="رمسة تفحص الرسائل الصوتية العربية داخل متصفحك، وتوضح هل تبدو مزيفة، ولماذا، وماذا تفعل الآن. RAMSA checks Arabic voice notes in your browser.">
+<meta name="theme-color" content="#0a1f3f">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/ReemKufi-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ReadexPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<a class="skip" href="#main">تخطَّ إلى الفحص</a>
+<a class="skip" href="#main" data-t="skip">تخطَّ إلى الفحص</a>
 <header>
-  <a href="#main" class="brand" aria-label="رمسة، الصفحة الرئيسية"><img src="assets/logo-motion-dark.svg" alt="" width="138" height="92"></a>
-  <nav aria-label="أقسام الصفحة"><a href="#council">المجلس</a><a href="#limits">الدقة والحدود</a></nav>
-  <button id="ease" aria-expanded="false" aria-controls="easePanel">تسهيلات الوصول</button>
+  <a href="#main" class="brand" data-l="home" aria-label="رمسة، الصفحة الرئيسية"><img src="assets/logo-motion-dark.svg" alt="" width="132" height="88"></a>
+  <nav><a href="#council" data-t="navCouncil">المجلس</a><a href="#report" data-t="navReport">أرقام الإبلاغ</a><a href="#limits" data-t="navLimits">الدقة</a></nav>
+  <div class="tools"><button id="lang" lang="en" data-t="lang" data-l="langLabel">English</button><button id="ease" aria-haspopup="dialog" data-l="accessFull"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.2"/><path d="M4 8.2l6 1.3v4L7.6 21M20 8.2l-6 1.3v4L16.400 21M10 13.500h4"/></svg><span data-t="access">الوصول</span></button></div>
 </header>
-<section id="easePanel" aria-label="تسهيلات الوصول" hidden>
-  <fieldset><legend>حجم الخط</legend><button data-size="1">عادي</button><button data-size="1.2">كبير</button><button data-size="1.45">أكبر</button></fieldset>
-  <label><input type="checkbox" id="contrast"> تباين عالٍ</label>
-  <label><input type="checkbox" id="simple"> عرض مبسّط</label>
-  <label><input type="checkbox" id="speak"> اقرأ النتيجة بصوت مسموع</label>
-</section>
 
 <main id="main">
-  <section class="hero">
-    <div class="say"><h1>هل هذا الصوت حقيقي؟</h1><p>ضع الرسالة الصوتية أمام المجلس. ستة وكلاء يفحصونها، ثم يخبرك الحَكَم ماذا وجدوا، وماذا تفعل الآن.</p></div>
-    <div class="majlis" id="majlis">
-      <svg viewBox="0 0 640 330" aria-hidden="true"><path d="M70 300A250 250 0 0 1 570 300" fill="none" stroke="#3CCFC2" stroke-opacity=".45" stroke-width="2"/></svg>
-      <ol id="seats" aria-label="أعضاء المجلس"></ol>
-      <div class="pearl" id="pearl"><span>الحَكَم</span></div>
-      <div class="floor">
-        <label class="drop" id="drop"><input type="file" id="file" accept="audio/*,video/*,.ogg,.opus,.m4a"><b>اختر ملفًا</b><small>رسالة صوتية أو فيديو</small></label>
-        <button id="rec" aria-pressed="false">سجّل بصوتك</button>
+  <section class="hero" id="hero">
+    <div class="top">
+      <h1 data-h="h1">هل هذا الصوت حقيقي؟</h1>
+      <div class="ask">
+        <p class="sub" data-t="sub">أعطِنا الرسالة الصوتية. ينسجها النول أمامك، ويفحصها ستة وكلاء، ثم يخبرك الحَكَم ماذا تفعل.</p>
+        <div class="row" id="controls">
+          <label class="btn main"><input type="file" id="file" accept="audio/*,video/*,.ogg,.opus,.m4a"><span data-t="pick">اختر رسالة صوتية</span></label>
+          <button class="btn" id="rec" aria-pressed="false" data-t="rec">سجّل بصوتك</button>
+          <button class="btn quiet" id="sample" data-t="sample" hidden>جرّب مثالًا مزيفًا</button>
+        </div>
+        <p id="status" role="status" aria-live="polite">التسجيل لا يغادر جهازك.</p>
       </div>
     </div>
-    <p id="status" role="status" aria-live="polite">الملف يبقى في جهازك. في المرة الأولى يُنزَّل النموذج، نحو 150 ميغابايت.</p>
-    <progress id="bar" max="1" value="0" aria-label="تقدم الفحص" hidden></progress>
+    <div class="loom"><canvas id="loom" role="img" data-l="loom" aria-label="نسيج متحرك مستوحى من السدو"></canvas></div>
+    <ol id="seats"></ol>
   </section>
 
   <section id="result" tabindex="-1" aria-labelledby="verdict" hidden>
     <div class="verdict" id="box">
-      <p class="kind">رأي المجلس</p>
-      <h2 id="verdict"></h2>
-      <p id="why"></p>
-      <div class="act"><h3>ماذا أفعل الآن؟</h3><p id="act"></p><p id="safe"></p></div>
-      <div class="row"><button id="read">استمع إلى النتيجة</button><button id="print">احفظ التقرير PDF</button><button id="again">افحص ملفًا آخر</button></div>
-      <p id="by"></p>
+      <div class="call"><h2 id="verdict"></h2><p id="why"></p><p id="by"></p></div>
+      <div class="act"><h3 data-h="now">ماذا أفعل الآن؟</h3><p id="act"></p><p id="safe" data-t="safe"></p>
+        <div class="row tel"><a href="tel:901" dir="ltr">901</a><a href="tel:8002626" dir="ltr">800 2626</a><a href="#report" class="more" data-t="callNow">أرقام الإبلاغ</a></div></div>
+      <div class="row tail"><button class="btn" id="read" data-t="readOut">استمع إلى النتيجة</button><button class="btn" id="print" data-t="print">احفظ التقرير PDF</button><button class="btn" id="again" data-t="again">افحص صوتًا آخر</button></div>
     </div>
-    <div class="detail">
-      <h3>أين سمعنا ذلك؟</h3>
-      <div class="wave" id="wave" dir="ltr" role="img"></div>
+    <div class="woven">
+      <h2 data-h="woven">هذا الصوت منسوجًا</h2>
+      <p data-t="legend">كل صوت ينسج قطعة لا تتكرر.</p>
+      <div class="loom"><canvas id="cloth" role="img"></canvas></div>
       <audio id="player" controls></audio>
+      <ul class="keys"><li class="k1" data-t="kVoice">صوت</li><li class="k2" data-t="kHiss">حروف مهموسة ونَفَس</li><li class="k3" data-t="kQuiet">سكون</li><li class="k4" data-t="kCut">خيوط مقطوعة</li></ul>
       <ul id="moments"></ul>
-      <h3>أقوال المجلس</h3>
-      <div id="said"></div>
-      <h3>ما قيل في الرسالة</h3>
-      <p id="text"></p>
-      <p class="fine">كتابة آلية قد تخطئ، وخصوصًا في اللهجات.</p>
-      <div class="paper"><p id="stamp"></p><p>الإبلاغ: منصة شرطة دبي للجرائم الإلكترونية <a href="https://www.ecrime.ae" rel="noopener">ecrime.ae</a>. لا ترسل «رمسة» شيئًا نيابة عنك.</p></div>
+    </div>
+    <div class="proof">
+      <div><h2 data-h="said">أقوال المجلس</h2><div id="said"></div></div>
+      <div class="side">
+        <h2 data-h="text">ما قيل في الرسالة</h2><p id="text" lang="ar" dir="auto"></p><p class="fine" data-t="textNote"></p>
+        <div id="twinBox"><h2 data-h="twinT">اسمع توأم هذا الصوت</h2><p data-t="twinP"></p><div class="row"><button class="btn" id="twinA" data-t="twinA">الأصل</button><button class="btn" id="twinB" data-t="twinB">التوأم</button></div></div>
+        <p class="fine" id="stamp"></p>
+      </div>
     </div>
   </section>
 
-  <section id="council" class="band"><h2>مجلس رمسة</h2><p class="lead">كل وكيل يسأل سؤالًا واحدًا. لا أحد منهم يحكم وحده.</p><dl id="roles"></dl></section>
+  <section id="council"><h2 data-h="council">كيف يحكم المجلس؟</h2><p class="lead" data-t="councilP"></p><dl id="roles"></dl></section>
 
-  <section id="limits" class="band sand"><h2>الدقة والحدود</h2>
-    <div id="numbers"></div>
+  <section id="report">
+    <h2 data-h="report">أبلغ قبل أن يتكرر</h2><p class="lead" data-t="reportP"></p>
     <ul>
-      <li>«رمسة» نموذج أولي لطالب، وليست خدمة رسمية، ونتيجتها ليست دليلًا قضائيًا.</li>
-      <li>قد تخطئ في الاتجاهين: تشك في صوت حقيقي، أو يفوتها صوت مزيف.</li>
-      <li>الرسالة القصيرة أو المشوشة تحصل على فحص محدود. الفحص المحدود قد يحذّرك، لكنه لا يطمئنك أبدًا.</li>
-      <li>الفيديو يُفحص صوته فقط. الصورة لا تُفحص بعد.</li>
-      <li>وكيل التوأم تجريبي، ولا يدخل في القرار.</li>
+      <li><a href="tel:901"><b dir="ltr">901</b><strong data-t="r901">شرطة دبي</strong><span data-t="r901p"></span></a></li>
+      <li><a href="tel:8002626"><b dir="ltr">800 2626</b><strong data-t="r800">خدمة أمان، شرطة أبوظبي</strong><span data-t="r800p"></span></a></li>
+      <li><a href="tel:999"><b dir="ltr">999</b><strong data-t="r999">الطوارئ</strong><span data-t="r999p"></span></a></li>
+      <li><a href="https://www.ecrime.ae" rel="noopener"><b dir="ltr">ecrime.ae</b><strong data-t="rweb">منصة eCrime، شرطة دبي</strong><span data-t="rwebp"></span></a></li>
     </ul>
+    <p class="fine" data-t="reportN"></p>
   </section>
+
+  <section id="limits"><h2 data-h="limits">ما نعرفه وما لا نعرفه</h2><div id="numbers"></div>
+    <ul class="plain"><li data-t="l1"></li><li data-t="l2"></li><li data-t="l3"></li><li data-t="l4"></li><li data-t="l5"></li></ul></section>
 </main>
-<footer><img src="assets/logo-dark.svg" alt="رمسة RAMSA" width="165" height="110"><p>مشروع مستقل لتحدي DeepfakeX، من إعداد معاذ إبراهيم. <a href="https://github.com/xxmoazxx2011-stack/ramsa">الشيفرة على GitHub</a></p></footer>
+<footer><div class="loom"><canvas id="hem" aria-hidden="true"></canvas></div><div class="end"><img src="assets/logo-dark.svg" alt="رمسة RAMSA" width="165" height="110"><p class="motto" data-t="motto">ليس كل كلامٍ يُصدَّق</p><p><span data-t="foot">مشروع مستقل لتحدي DeepfakeX، من إعداد معاذ إبراهيم.</span> <a href="https://github.com/xxmoazxx2011-stack/ramsa" data-t="code">الشيفرة على GitHub</a></p></div></footer>
+
+<dialog id="access" aria-labelledby="accessT"><div class="dh"><h2 id="accessT" data-h="accessFull">تسهيلات الوصول</h2><button class="x" data-l="close" aria-label="إغلاق"><span aria-hidden="true">×</span></button></div><div id="tiles"></div><button class="btn" id="reset" data-t="aReset">إعادة الضبط</button><p class="fine" data-t="aKey"></p></dialog>
+<dialog id="consent" aria-labelledby="consentT"><h2 id="consentT" data-t="consent"></h2><p data-t="consentP"></p><div class="row"><button class="btn main" value="1" data-t="yes"></button><button class="btn" value="0" data-t="no"></button></div></dialog>
 <script type="module" src="js/app.js"></script>
-<noscript>تحتاج «رمسة» إلى تفعيل JavaScript حتى يعمل الفحص داخل جهازك.</noscript>
+<noscript>تحتاج «رمسة» إلى تفعيل JavaScript حتى يعمل الفحص داخل جهازك. RAMSA needs JavaScript to run the check on your device.</noscript>
 </body>
 </html>

@@ -1,111 +1,166 @@
-import { SEATS, gate, prepare, breath, place, machine, twinTest, dialect, words, clock } from './experts.js';
-import { decide, SAFE } from './judge.js';
+import { SEATS, gate, prepare, breath, place, machine, twinTest, dialect, words, caught, clock } from './experts.js';
+import { decide } from './judge.js';
 import { load, embed, transcribe, decode } from './engine.js';
-import { JUDGE_URL, MAX_SECONDS } from './config.js';
+import { JUDGE_URL, MAX_SECONDS, SAMPLE } from './config.js';
 import { TEST } from './probe.js';
+import { t, big, lang, setLang } from './i18n.js';
+import { Loom, murmur } from './loom.js';
 
-const $ = id => document.getElementById(id), body = document.body;
+const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)], root = document.documentElement, body = document.body;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const say = t => { $('status').textContent = t; };
-const WORD = { alert: 'وجد ما يستحق الانتباه', calm: 'لا ملاحظات', unsure: 'لا يجزم', off: 'لم يشارك', work: 'يفحص الآن' };
+const keep = (k, v) => { try { localStorage.setItem('ramsa-' + k, v); } catch { /* private mode */ } }, kept = k => { try { return localStorage.getItem('ramsa-' + k); } catch { return null; } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let status = ['privacy'], last = null, url, stopAt = 0, mode = 'rest', progress = 0;
+const say = (...k) => { status = k; $('status').textContent = t(...k); };
 
-// Seats, in reading order around the arc.
-const spots = [[11, 69], [18, 42], [33, 21], [67, 21], [82, 42], [89, 69]].reverse();
+// The agents hang from the weave like tassels.
+const drop = [26, 48, 66, 66, 48, 26];
 SEATS.forEach((s, i) => {
-  const li = el('li'); li.id = 'seat-' + s.id; li.style.left = spots[i][0] + '%'; li.style.top = spots[i][1] * .825 + '%';
-  li.append(el('i'), el('span', s.name)); $('seats').append(li);
-  $('roles').append(Object.assign(el('div')));
-  $('roles').lastChild.append(el('dt', s.name), el('dd', s.role));
+  const li = el('li'), L = drop[i]; li.id = 'seat-' + s.id;
+  li.innerHTML = `<svg viewBox="0 0 44 ${L + 62}" height="${L + 62}" aria-hidden="true"><path d="M22 0V${L}" stroke-width="3"/><path d="M22 ${L}l11 12-11 12-11-12z"/><path d="M22 ${L + 6}l5 6-5 6-5-6z" fill="#0a1f3f" stroke="none"/><path d="M12 ${L + 26}h20" stroke-width="4"/>${[13, 17.5, 22, 26.5, 31].map((x, j) => `<path d="M${x} ${L + 28}v${[26, 31, 33, 30, 27][j]}" stroke-width="2.600"/>`).join('')}</svg>`;
+  li.append(el('b'), el('small')); $('seats').append(li);
+  if (i === 2) { const p = el('li', null, 'pearl'); p.id = 'pearl'; p.append(el('i')); $('seats').append(p); }
+  const d = el('div', null, s.weight); d.append(el('dt'), el('dd'), el('dd', null, 'w')); d.id = 'role-' + s.id; $('roles').append(d);
 });
-const seat = (id, state) => { const li = $('seat-' + id); li.className = state || ''; li.setAttribute('aria-label', SEATS.find(s => s.id === id).name + (state ? ': ' + WORD[state] : '')); };
+const seat = (id, state) => { const li = $('seat-' + id); li.className = state || ''; li.lastChild.textContent = state ? t(state) : ''; };
 
-if (TEST) {
-  const pc = v => Math.round(v * 100) + '%';
-  for (const [v, t] of [[pc(TEST.caught), `من ${TEST.fake} مقطعًا مزيفًا في الاختبار كشفها وكيل الآلة`], [pc(TEST.cleared), `من ${TEST.real} مقطعًا حقيقيًا عرف أنها ليست مزيفة`], [pc(TEST.unsure), 'من مقاطع الاختبار قال فيها: لا أجزم']]) {
-    const d = el('div'); d.append(el('strong', v), el('span', t)); $('numbers').append(d);
-  }
-  $('numbers').after(el('p', TEST.note));
+// Words
+function paint() {
+  root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
+  all('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); all('[data-l]').forEach(e => e.setAttribute('aria-label', t(e.dataset.l))); all('[data-h]').forEach(e => big(e, t(e.dataset.h)));
+  $('lang').lang = lang === 'ar' ? 'en' : 'ar'; $('pearl').firstChild.textContent = t('judge'); if (recorder) $('rec').textContent = t('stop');
+  for (const s of SEATS) { big($('seat-' + s.id).children[1], t(s.id)); seat(s.id, $('seat-' + s.id).className); const [a, b, c] = $('role-' + s.id).children; big(a, t(s.id)); b.textContent = t(s.q); c.textContent = t(s.weight); }
+  $('numbers').replaceChildren(...(TEST ? [[TEST.caught, t('nCaught', TEST.fake)], [TEST.cleared, t('nCleared', TEST.real)], [TEST.wrong, t('nFalse')], [TEST.unsure, t('nUnsure')]].map(([v, x]) => { const d = el('div'); d.append(el('b', Math.round(v * 100) + '%'), el('span', x)); return d; }) : []));
+  say(...status); tiles(); if (last) show(false);
 }
+$('lang').onclick = () => { setLang(lang === 'ar' ? 'en' : 'ar'); keep('lang', lang); speechSynthesis?.cancel(); paint(); };
 
-let url, stopAt = 0, last = null;
-const next = () => new Promise(r => setTimeout(r, 30));
+// Looms
+const loom = new Loom($('loom')), cloth = new Loom($('cloth')), hem = new Loom($('hem'));
+const swell = { x: .5, k: 0 }; let live = null, tick = 0;
+const fill = l => { while (l.cols.length < l.n) l.push(murmur()); l.from = 0; };
+const still = () => root.classList.contains('a-motion') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+$('loom').onpointermove = e => { const b = $('loom').getBoundingClientRect(); swell.x = (e.clientX - b.left) / b.width; swell.k = 1; };
+function frame(ms) {
+  requestAnimationFrame(frame);
+  if (ms - tick < 42) return; tick = ms;
+  const b = $('loom').getBoundingClientRect();
+  if (b.bottom > 0 && b.top < innerHeight) {
+    if (mode === 'rest' && !still()) { loom.push(murmur()); swell.k *= .93; loom.draw(swell); }
+    if (mode === 'live' && live) { live.getFloatTimeDomainData(live.wave); let e = 0, z = 0; for (let i = 1; i < live.wave.length; i++) { e += live.wave[i] ** 2; if (live.wave[i] * live.wave[i - 1] < 0) z++; } const p = 10 * Math.log10(e / live.wave.length + 1e-9); loom.push({ a: Math.max(0, Math.min(1, (p + 52) / 36)), n: z / live.wave.length > .16 ? 1 : 0 }); loom.draw(); }
+    if (mode === 'check') { const to = progress * loom.n; loom.head += (to - loom.head) * .08; loom.draw(); }
+  }
+  if (!$('result').hidden && !$('player').paused) { cloth.head = $('player').currentTime / cloth.secs * cloth.n; cloth.draw(); }
+}
+function resize() {
+  for (const l of [loom, hem]) { const head = l.head / l.n; l.size(); if (mode === 'rest' || l === hem) { l.cols = []; fill(l); } else if (l.m) { l.fit(l.m, l.secs); l.head = head * l.n; } l.draw(); }
+  if (last && !$('result').hidden) spread();
+}
+let width = innerWidth; addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; resize(); } });
 
 async function check(blob, name) {
   if (body.classList.contains('busy')) return;
-  body.classList.add('busy'); $('result').hidden = true; $('rec').disabled = true; $('bar').hidden = false; $('bar').value = .02;
-  SEATS.forEach(s => seat(s.id)); $('pearl').classList.remove('work');
+  body.classList.add('busy'); $('result').hidden = true; last = null; for (const b of ['rec', 'file', 'sample']) $(b).disabled = true;
+  SEATS.forEach(s => seat(s.id)); $('player').pause();
+  const fail = k => Object.assign(new Error(k), { key: k });
   try {
-    say('نقرأ الملف...');
-    let clip;
-    try { clip = await decode(blob); } catch { throw new Error('لم نستطع قراءة هذا الملف. جرّب رسالة صوتية أخرى أو صيغة MP3.'); }
+    say('reading'); let clip;
+    try { clip = await decode(blob); } catch { throw fail('eFile'); }
     const whole = clip.x.length / 16000, x = clip.x.slice(0, MAX_SECONDS * 16000);
-    if (whole < 1) throw new Error('المقطع أقصر من ثانية واحدة.');
+    if (whole < 1) throw fail('eShort');
     const m = prepare(x), g = gate(m), c = {};
-    if (!g.usable) throw new Error('لم نسمع كلامًا في هذا المقطع.');
-    seat('breath', 'work'); await next(); c.breath = breath(m); seat('breath', c.breath.state);
-    seat('place', 'work'); await next(); c.place = place(m); seat('place', c.place.state);
-    say('نجهّز النموذج...');
-    await load((a, b) => { $('bar').value = .1 + .4 * a / b; say(`يُنزَّل النموذج مرة واحدة: ${Math.round(a / 1e6)} من ${Math.round(b / 1e6)} ميغابايت`); });
-    $('bar').value = .5; say('وكيل الآلة يستمع...'); seat('machine', 'work'); await next();
-    c.machine = machine(await embed(x)); seat('machine', c.machine.state);
-    $('bar').value = .65; say('وكيل التوأم يصنع النسخة المؤقتة...'); seat('twin', 'work'); await next();
-    c.twin = await twinTest(x, embed, c.machine.segs[0]); seat('twin', c.twin.state);
-    $('bar').value = .78; say('نكتب ما قيل في الرسالة...'); seat('words', 'work'); seat('dialect', 'work'); await next();
+    if (!g.usable) throw fail('eSilent');
+    Object.assign(loom, { m, secs: x.length / 16000 }); loom.fit(m, loom.secs); loom.head = 0; progress = .06; mode = 'check'; loom.draw();
+    $('loom').scrollIntoView({ block: 'center' });
+    const run = async (id, work) => { seat(id, 'work'); await sleep(450); c[id] = await work(); seat(id, c[id].state); };
+    await run('breath', () => breath(m)); progress = .12; await run('place', () => place(m)); progress = .18;
+    say('preparing'); await load((a, b) => { progress = .18 + .3 * a / b; say('download', Math.round(a / 1e6), Math.round(b / 1e6)); });
+    progress = .5; say('hearing'); await run('machine', async () => machine(await embed(x)));
+    progress = .66; say('twinning'); await run('twin', () => twinTest(x, embed, c.machine.segs[0]));
+    progress = .8; say('writing'); seat('words', 'work'); seat('dialect', 'work'); await sleep(60);
     let text = ''; try { text = await transcribe(x); } catch (e) { console.warn(e); }
-    c.dialect = dialect(text); seat('dialect', c.dialect.state); c.words = words(text); seat('words', c.words.state);
-    $('bar').value = .93; say('الحَكَم يراجع الأدلة...'); $('pearl').classList.add('work'); await next();
-    const remote = JUDGE_URL && (sessionStorage.ok === '1' || (sessionStorage.ok = confirm('هل توافق على إرسال نص الرسالة وملاحظات الوكلاء إلى الحَكَم الذكي؟ لن يُرسل الصوت نفسه.') ? '1' : '0') === '1');
-    const r = await decide({ gate: g, council: c, seconds: whole, text }, remote);
-    last = { r, c, g, m, text, name, hash: clip.hash, whole, cut: whole > MAX_SECONDS };
-    show(last, blob); $('bar').value = 1; say('انتهى الفحص. النتيجة في الأسفل.');
-  } catch (e) { console.error(e); say(e.message?.match(/[\u0600-\u06FF]/) ? e.message : 'توقف الفحص. تأكد من اتصالك بالإنترنت، ثم أعد المحاولة.'); SEATS.forEach(s => seat(s.id)); }
-  finally { body.classList.remove('busy'); $('rec').disabled = false; $('bar').hidden = true; $('pearl').classList.remove('work'); }
+    await run('dialect', () => dialect(text)); await run('words', () => words(text));
+    progress = .97; say('weighing'); $('pearl').classList.add('work');
+    const remote = JUDGE_URL && await consent(), [r] = await Promise.all([decide({ gate: g, council: c, seconds: whole, text }, remote, t, lang), sleep(900)]);
+    progress = 1; await sleep(350); loom.head = -1; mode = 'done'; loom.draw();
+    last = { r, c, g, m, x, text, name, hash: clip.hash, whole, at: new Date() };
+    if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('player').src = url;
+    say('done'); show(true);
+  } catch (e) { console.error(e); say(e.key || 'eNet'); SEATS.forEach(s => seat(s.id)); mode = 'rest'; loom.head = -1; }
+  finally { body.classList.remove('busy'); for (const b of ['rec', 'file', 'sample']) $(b).disabled = false; $('pearl').classList.remove('work'); }
 }
+const consent = () => new Promise(done => { const d = $('consent'), old = sessionStorage.ramsaText; if (old) return done(old === '1'); d.returnValue = '0'; d.showModal(); d.onclose = () => { sessionStorage.ramsaText = d.returnValue; done(d.returnValue === '1'); }; });
+all('#consent button').forEach(b => { b.onclick = () => $('consent').close(b.value); });
 
-function show({ r, c, g, m, text, name, hash, whole, cut }, blob) {
-  $('result').hidden = false; $('box').className = 'verdict ' + r.tone;
-  $('verdict').textContent = r.title; $('why').textContent = r.why; $('act').textContent = r.act; $('safe').textContent = SAFE;
-  $('by').textContent = (r.by === 'ai' ? 'صاغ الحَكَم الذكي هذا الرأي من أدلة الوكلاء.' : 'صدر هذا الرأي بقواعد ثابتة من أدلة الوكلاء.') + (r.note ? ' ' + r.note : '') + (cut ? ` فُحصت أول ${MAX_SECONDS} ثانية فقط.` : '');
-  if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('player').src = url;
-  const secs = Math.min(whole, MAX_SECONDS), N = 120, step = m.level.length / N;
-  $('wave').replaceChildren(...Array.from({ length: N }, (_, i) => { let p = -90; for (let k = Math.floor(i * step); k < (i + 1) * step; k++) p = Math.max(p, m.level[k] ?? -90); const b = el('b'); b.style.height = Math.max(2, Math.min(100, (p - m.top + 34) / 36 * 100)) + '%'; return b; }));
-  const marks = SEATS.flatMap(s => c[s.id].state === 'calm' ? [] : c[s.id].points.map(p => ({ ...p, who: s.name }))).sort((a, b) => a.from - b.from);
-  for (const p of marks) { const u = el('u'); u.style.left = p.from / secs * 100 + '%'; u.style.width = Math.max(.8, (Math.min(p.to, secs) - p.from) / secs * 100) + '%'; $('wave').append(u); }
-  $('wave').setAttribute('aria-label', marks.length ? `موجة الصوت، وفيها ${marks.length} من المواضع المعلّمة` : 'موجة الصوت بلا مواضع معلّمة');
-  $('moments').replaceChildren(...(marks.length ? marks.map(p => { const li = el('li'), b = el('button'), to = Math.min(p.to, secs); b.append(el('b', `استمع من ${clock(p.from)} إلى ${clock(to)}: `), `${p.text} (وكيل ${p.who})`); b.onclick = () => { $('player').currentTime = p.from; stopAt = to; $('player').play(); }; li.append(b); return li; }) : [el('li', 'لا توجد مواضع محددة.')]));
-  $('said').replaceChildren(...SEATS.map(s => { const d = el('div'), h = el('p'); h.append(el('strong', s.name), el('em', WORD[c[s.id].state])); d.append(h, el('p', c[s.id].line)); return d; }));
-  $('text').textContent = text || 'لم نفهم كلامًا واضحًا.';
-  $('stamp').textContent = `الملف: ${name}. المدة: ${clock(whole)}. وقت الفحص: ${new Date().toLocaleString('ar-AE', { dateStyle: 'medium', timeStyle: 'short' })}. بصمة الملف SHA-256: ${hash}`;
-  $('result').focus(); $('result').scrollIntoView();
-  if ($('speak').checked) read();
+const marks = () => SEATS.flatMap(s => last.c[s.id].state === 'calm' ? [] : last.c[s.id].points.map(p => ({ ...p, to: Math.min(p.to, last.x.length / 16000), who: s.id }))).sort((a, b) => a.from - b.from);
+function spread() { cloth.size(); cloth.secs = last.x.length / 16000; cloth.fit(last.m, cloth.secs, marks().filter(p => p.text !== 'pBreath')); cloth.draw(); }
+const reason = r => (r.scam ? t('about', t(r.voice)) + ' ' : '') + (typeof r.why === 'string' ? r.why : r.why.map(w => t(...w)).join(' '));
+const play = (from, to) => { stopAt = to; $('player').currentTime = from; $('player').play(); };
+
+function show(fresh) {
+  const { r, c, text, name, hash, whole, at } = last;
+  $('result').hidden = false; $('box').className = 'verdict ' + r.tone; big($('verdict'), t(r.title)); $('why').textContent = reason(r); $('act').textContent = t(r.act);
+  $('by').textContent = [t(r.by === 'ai' ? 'byAI' : 'byRules'), r.note && t(r.note), whole > MAX_SECONDS && t('cut', MAX_SECONDS)].filter(Boolean).join(' ');
+  const list = marks(); $('cloth').setAttribute('aria-label', t('woven'));
+  $('moments').replaceChildren(...(list.length ? list.map(p => { const li = el('li'), b = el('button'); b.append(el('b', t('listen', clock(p.from), clock(p.to))), el('span', t(p.text)), el('small', t('by', t(p.who)))); b.onclick = () => play(p.from, p.to); li.append(b); return li; }) : [el('li', t('noMarks'))]));
+  $('said').replaceChildren(...SEATS.map(s => { const d = el('div'), h = el('div'), n = el('h3'); big(n, t(s.id)); h.append(n, el('em', t(c[s.id].state), c[s.id].state)); d.append(h, el('p', t(...c[s.id].line))); return d; }));
+  const hot = caught(text); $('text').replaceChildren(...(text ? text.split(/\s+/).flatMap(w => [hot(w) ? el('mark', w) : w, ' ']) : [t('noText')]));
+  $('twinBox').hidden = !c.twin.copy;
+  $('stamp').textContent = t('stamp', t(name), clock(whole), at.toLocaleString(lang === 'ar' ? 'ar-AE' : 'en-AE', { dateStyle: 'medium', timeStyle: 'short' }), hash);
+  spread();
+  if (fresh) { $('result').focus({ preventScroll: true }); $('result').scrollIntoView(); if (kept('aSpeak') === '1') read(); }
 }
+$('cloth').onclick = e => { if (!last) return; const b = $('cloth').getBoundingClientRect(); stopAt = 0; $('player').currentTime = (e.clientX - b.left) / b.width * cloth.secs; $('player').play(); };
+$('player').ontimeupdate = () => { if (stopAt && $('player').currentTime >= stopAt) { $('player').pause(); stopAt = 0; } };
+$('player').onseeked = () => { if (last) { cloth.head = $('player').currentTime / cloth.secs * cloth.n; cloth.draw(); } };
+$('player').onended = () => { cloth.head = -1; cloth.draw(); };
+let ear; const hear = a => { ear?.close(); $('player').pause(); ear = new AudioContext(); let top = 0; for (const v of a) top = Math.max(top, Math.abs(v)); const b = ear.createBuffer(1, a.length, 16000); b.copyToChannel(Float32Array.from(a, v => v / (top || 1) * .8), 0); const s = ear.createBufferSource(); s.buffer = b; s.connect(ear.destination); s.start(); };
+$('twinA').onclick = () => hear(last.x.slice(0, 64000)); $('twinB').onclick = () => hear(last.c.twin.copy);
 
 function read() {
   if (!last || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance([last.r.title, last.r.why, last.r.act, SAFE].join('. '));
-  u.lang = 'ar'; u.voice = speechSynthesis.getVoices().find(v => v.lang.startsWith('ar')) || null; u.rate = .92; speechSynthesis.speak(u);
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance([t(last.r.title), reason(last.r), t(last.r.act), t('safe')].join('. '));
+  u.lang = lang === 'ar' ? 'ar-SA' : 'en-GB'; u.voice = speechSynthesis.getVoices().find(v => v.lang.startsWith(lang)) || null; u.rate = .92; speechSynthesis.speak(u);
 }
-$('player').ontimeupdate = () => { if (stopAt && $('player').currentTime >= stopAt) { $('player').pause(); stopAt = 0; } };
 $('read').onclick = read; $('print').onclick = () => window.print();
-$('again').onclick = () => { speechSynthesis?.cancel(); $('result').hidden = true; SEATS.forEach(s => seat(s.id)); $('main').scrollIntoView(); $('file').focus(); say('اختر ملفًا جديدًا.'); };
+$('again').onclick = () => { speechSynthesis?.cancel(); $('player').pause(); $('result').hidden = true; last = null; mode = 'rest'; loom.head = -1; SEATS.forEach(s => seat(s.id)); say('privacy'); $('hero').scrollIntoView(); $('file').focus({ preventScroll: true }); };
 $('file').onchange = e => { const f = e.target.files[0]; if (f) check(f, f.name); e.target.value = ''; };
-for (const t of ['dragover', 'dragleave', 'drop']) $('majlis').addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover'); if (t === 'drop' && e.dataTransfer.files[0]) check(e.dataTransfer.files[0], e.dataTransfer.files[0].name); });
+if (SAMPLE) { $('sample').hidden = false; $('sample').onclick = async () => { try { check(await (await fetch(SAMPLE)).blob(), 'sampleName'); } catch { say('eNet'); } }; }
+for (const k of ['dragover', 'drop']) addEventListener(k, e => { e.preventDefault(); if (k === 'drop' && e.dataTransfer.files[0]) check(e.dataTransfer.files[0], e.dataTransfer.files[0].name); });
 
 let recorder;
 $('rec').onclick = async () => {
   if (recorder) return recorder.stop();
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, echoCancellation: false, autoGainControl: false } }), parts = [], t0 = Date.now();
+    const ctx = new AudioContext(); live = ctx.createAnalyser(); live.fftSize = 1024; live.wave = new Float32Array(1024); ctx.createMediaStreamSource(stream).connect(live);
+    $('result').hidden = true; last = null; SEATS.forEach(s => seat(s.id)); loom.head = -1; loom.cols = Array.from({ length: loom.n }, () => ({ a: 0, n: 0 })); mode = 'live';
     recorder = new MediaRecorder(stream); recorder.ondataavailable = e => parts.push(e.data);
-    const tick = setInterval(() => { say(`نسجّل: ${clock((Date.now() - t0) / 1000)}. تكلّم عشر ثوانٍ على الأقل، ثم اضغط «أوقف التسجيل».`); if (Date.now() - t0 > MAX_SECONDS * 1000) recorder.stop(); }, 1000);
-    recorder.onstop = () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); const b = new Blob(parts, { type: recorder.mimeType }); recorder = null; $('rec').textContent = 'سجّل بصوتك'; $('rec').setAttribute('aria-pressed', 'false'); check(b, 'تسجيل مباشر'); };
-    recorder.start(); $('rec').textContent = 'أوقف التسجيل'; $('rec').setAttribute('aria-pressed', 'true'); say('بدأ التسجيل.');
-  } catch { recorder = null; say('لم نستطع استخدام الميكروفون. اسمح به من إعدادات المتصفح، أو اختر ملفًا.'); }
+    const timer = setInterval(() => { const s = (Date.now() - t0) / 1000; $('status').textContent = t('recording', clock(s)); if (s > MAX_SECONDS) recorder?.stop(); }, 1000);
+    recorder.onstop = () => { clearInterval(timer); ctx.close(); live = null; stream.getTracks().forEach(k => k.stop()); const b = new Blob(parts, { type: recorder.mimeType }); recorder = null; $('rec').textContent = t('rec'); $('rec').setAttribute('aria-pressed', 'false'); check(b, 'recorded'); };
+    recorder.start(); $('rec').textContent = t('stop'); $('rec').setAttribute('aria-pressed', 'true'); say('recording', '0:00');
+  } catch { recorder = null; live = null; mode = 'rest'; say('eMic'); }
 };
 
-// Access preferences stay on this device.
-const keep = (k, v) => { try { localStorage.setItem('ramsa-' + k, v); } catch { /* private mode */ } }, kept = k => { try { return localStorage.getItem('ramsa-' + k); } catch { return null; } };
-$('ease').onclick = () => { const open = $('easePanel').hidden; $('easePanel').hidden = !open; $('ease').setAttribute('aria-expanded', open); };
-const size = v => { document.documentElement.style.setProperty('--k', v); document.querySelectorAll('[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === String(v))); keep('size', v); };
-document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => size(b.dataset.size)); size(kept('size') || '1');
-for (const k of ['contrast', 'simple', 'speak']) { const on = () => { if (k !== 'speak') document.documentElement.classList.toggle(k, $(k).checked); }; $(k).checked = kept(k) === '1'; on(); $(k).onchange = () => { on(); keep(k, $(k).checked ? '1' : '0'); }; }
+// Access menu. Every choice stays on this device.
+const ICON = { aSize: 'M3 19L9 5l6 14M5 14h8M16 19l3-7 3 7M17 17h4', aContrast: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18M12 7h5M12 12h8M12 17h5', aSpace: 'M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3', aLine: 'M5 4v16M2 7l3-3 3 3M2 17l3 3 3-3M12 6h9M12 12h9M12 18h9', aFont: 'M3 5c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2zM12 7v14', aLinks: 'M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1', aMotion: 'M12 3a9 9 0 100 18 9 9 0 000-18zM10 9v6M14 9v6', aImages: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M3 3l18 18', aCursor: 'M5 3l14 10-7 1-3 7z', aGray: 'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11zM12 3v17', aSpeak: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11', aSimple: 'M4 6h16M4 12h10M4 18h6' };
+const SIZES = [1, 1.15, 1.3, 1.5];
+function tiles() {
+  const box = $('tiles'); if (!box.children.length) for (const k in ICON) { const b = el('button'); b.dataset.k = k; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`; b.append(el('span'), el('small')); b.onclick = () => { const v = +kept(k) || 0; set(k, k === 'aSize' ? (v + 1) % SIZES.length : v ? 0 : 1); }; box.append(b); }
+  for (const b of box.children) { const v = state[b.dataset.k] || 0; b.children[1].textContent = t(b.dataset.k); b.children[2].textContent = v ? b.dataset.k === 'aSize' ? t('level', v) : t('on') : ''; b.setAttribute('aria-pressed', !!v); }
+}
+const state = {};
+function set(k, v, quiet) {
+  state[k] = v; if (!quiet) keep(k, v);
+  if (k === 'aSize') root.style.setProperty('--k', SIZES[v] || 1); else root.classList.toggle('a-' + k.slice(1).toLowerCase(), !!v);
+  if (k === 'aMotion') root.classList.contains('a-motion') && loom.draw();
+  if (!quiet) { tiles(); if (k === 'aImages') resize(); }
+}
+const openAccess = () => { $('access').open ? $('access').close() : $('access').showModal(); };
+$('ease').onclick = openAccess; all('.x').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
+$('access').onclick = e => { if (e.target === $('access')) { const b = $('access').getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right) $('access').close(); } };
+$('reset').onclick = () => Object.keys(ICON).forEach(k => set(k, 0));
+addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyA') { e.preventDefault(); openAccess(); } });
+
+for (const k in ICON) set(k, +kept(k) || 0, true);
+setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame);

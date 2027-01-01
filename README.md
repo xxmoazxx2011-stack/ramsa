@@ -10,7 +10,7 @@ Entry for the **Deepfake Detection & Analysis** track of the DeepfakeX Challenge
 
 ## How it works
 
-Everything runs inside the browser. The recording is never uploaded.
+Everything runs inside the browser. The recording is never uploaded. While it is checked, the voice is woven into a band inspired by Al Sadu: red for voice, green for hissing sounds, navy for quiet. Where the council noticed something, the threads are cut, and a tap plays that moment.
 
 1. **Quality gate.** A short or damaged clip gets a *limited check*. A limited check may warn, but it can never reassure.
 2. **Six agents** examine different sides of the recording:
@@ -33,7 +33,7 @@ Testing is under way. Measured numbers will be added here.
 
 ## Accessibility
 
-Keyboard use, screen-reader labels and live status, larger text, high contrast, a simple view, read-aloud results, and states that never rely on colour alone. Reduced-motion settings are respected.
+Arabic and English. An access menu (Alt + A) offers larger text, high contrast, text spacing, line height, easier reading, highlighted links, stopped motion, hidden graphics, a large cursor, no colour, read-aloud results and a simple view. Keyboard use, screen-reader labels and reduced-motion settings are supported.
 
 ## Run it
 
@@ -56,7 +56,8 @@ The first check downloads the speech model (about 200 MB), then the browser keep
 
 - [Whisper](https://github.com/openai/whisper) base (MIT), as [`onnx-community/whisper-base`](https://huggingface.co/onnx-community/whisper-base), running on [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0).
 - The classifier was trained and tested on [ArA-DF-2026](https://huggingface.co/datasets/ArabicSpeech/ArA-DF-2026) by ArabicSpeech. No recordings from it are stored or shared here; check its licence before any commercial use.
-- Fonts: Reem Kufi, IBM Plex Sans Arabic and Amiri (SIL OFL), with licences in [`fonts/`](fonts).
+- Fonts: Readex Pro, Handjet and Aref Ruqaa (SIL OFL), with licences in [`fonts/`](fonts). Headlines are drawn in Thmanyah Sans as outlines. The font file itself is not included, in line with its licence.
+- The built-in example is an AI-generated voice from Munsit, written and made for this demo. It imitates no real person.
 
 ---
 

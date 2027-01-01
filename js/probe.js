@@ -1,2 +1,10 @@
+// The Machine agent's classifier: one weight for each Whisper encoder feature.
+// Learned from Arabic real and fake speech (ArA-DF-2026). Weights are stored as signed square roots in 8 bits.
+const MAX = 2.18290816436523, BIAS = -12.535225168342558;
+const W = Float64Array.from(atob('LyLBEkEzKb8nRugrMrou1Nc9sbsh1R/XvD4LA9C+thjI9MvO5B/RE6weO7fdu8re1yL0LcI37qe+REo5KOT2QtHl1HfF00w6YCbJwis/DNDvy/T2L/P6J8sW1NYXNDI84d9WS0zd783WUFe1KO7XHSsPvNy9IeIdQstNOtUa9dkbK8wx50Ya0AchMNbmItrnzN421vPyJbc5Gc88E8/bHzXSPT3h1dfSAzjJIdkcPMsrI6/j2R+9Pyca3a7rM765Kb0t3NYb5iK98uXAIuEpFi3H1zYWHNzLEhXc3iDbDyweNSvwzMPJ8+E15DbWHyUpM8rPLeLQxFFBzt0v50DH0jNh4yFJQbcyM+a0VSELvqtALOLXTc4xK+reQuntzNDLREI2tfW/Mtfv3ScwMTBALCTnsR7ANM/TTRksJsfYOrnsoR0n5jD2wDMlw7i9Gh0uRxg6Fyk4LadC08bD6hXLwhdSs0I9+zkpN0fb+hZNIjopMscwKOkR4SLpzr/TxDsKyCry8ugq/CEkJRgR2/2yTSgnOcPOD78n5SD0SUpGJ7sNRD8yGRL6wjMbE98zzD8vwiAOUD1LNr/AMtnVGvO3PrsiK8nFMunwKkAeMMcPLwroyTu7RiHIpgYyvUTr4Bsl0i64Pifl5Cjo9BrQ5Kfxty8k5Su4BNgyVtfQwL5B2c+3qPasrM1a1i89qikmYEjXORhMXbk8Wt7KP+gE4jKy5LUZw+FRDjhOuxsryDDPst9cDibvQ+hC2hrkPKMVMF/RCtLYs0YgHszL79USJ3/VudGm/Tq4uRBCwAIuqCjXpj3gvStVF1Xp6esmRjbkSbk/QCEfyCQ9Gz1LufACLs7xyta+K8bSMRvWEPIh794f697A5VqsPOYlurLtpe7syb3fTB5Ay6O2RSYbU7Pl0STZvk1RSXpc08zYFTDDWfbjKza92qwvMg434cLgJy0kIuLXNOBU28bgLtzywCLVJEnwqDxGPtg0xbO/CRkyvc/TF83FPlKtDsDLx7fVx8v2xURFv3EYNU1AshUtQjYs0eKss9/H4hLjyutFGi4l2SozUcuMz0biHTglYQwivyW30d/zQiO67OazODvt98bPLS0iRra42+nEzrcsIh/OQGhw+KBMT+jWFiArRELREln59iA+4yWxM98VK73Os5gX8iokzrmmH/HbSlrom1ux9gxDu+ftWc49Qr0fs9LQ7ukq6T5Cxjxaqh/qJs9Pz0sx2Bcx9SwvUCHA1idEC+P5190iMsM1SFloDkywwk6/Qe1BBy26wtA/Kg44HVHlziE1KCmn0DZGDr0HKEndI9lEJhWz28qwxmtaBQqmv8YZ2B5YR1LDGUlQQNe3puvhxfxOUzYlqg=='), c => { const v = (c.charCodeAt(0) << 24 >> 24) / 127; return Math.sign(v) * v * v * MAX; });
+
+// How likely each 4-second segment is to be generated, from 0 to 1.
+export const scoreSegments = segments => segments.map(x => { let z = BIAS; for (let i = 0; i < W.length; i++) z += W[i] * x[i]; return 1 / (1 + Math.exp(-z)); });
+
+// Measured on recordings that were not used for training. See README.md.
 export const TEST = null;
-export const scoreSegments = s => s.map(() => .5);
