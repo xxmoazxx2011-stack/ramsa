@@ -7,13 +7,15 @@ import { t, big, lang, setLang } from './i18n.js';
 import { Loom, murmur } from './loom.js';
 import { Scene } from './scene.js';
 import { demo } from './demos.js';
+import { Show } from './show.js';
+import { Journey } from './journey.js';
 
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)], root = document.documentElement, body = document.body;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const keep = (k, v) => { try { localStorage.setItem('ramsa-' + k, v); } catch { /* private mode */ } }, kept = k => { try { return localStorage.getItem('ramsa-' + k); } catch { return null; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let status = ['privacy'], last = null, url, stopAt = 0, mode = 'rest', progress = 0;
-const say = (...k) => { status = k; $('status').textContent = t(...k); };
+const say = (...k) => { status = k; $('status').textContent = t(...k); $('stageStatus').textContent = t(...k); };
 
 // The agents hang from the weave like tassels.
 const drop = [14, 30, 42, 42, 30, 14];
@@ -44,13 +46,15 @@ const fill = l => { while (l.cols.length < l.n) l.push(murmur()); l.from = 0; };
 const still = () => root.classList.contains('a-motion') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 $('loom').onpointermove = e => { const b = $('loom').getBoundingClientRect(); swell.x = (e.clientX - b.left) / b.width; swell.k = 1; };
 const scene = new Scene({ $, t, big, seat, loom, still, seats: SEATS, setMode: m => { mode = m; }, src: SAMPLE });
+const show3d = new Show({ $, t, big, still, questions: Object.fromEntries(SEATS.map(s => [s.id, s.q])) });
+const journey = new Journey({ $, all, still, loom, cloth, active: () => mode === 'scene' ? scene.over : false });
 const demos = SEATS.map(s => ({ id: s.id, cv: $('role-' + s.id).firstChild }));
 function frame(ms) {
   requestAnimationFrame(frame);
   if (ms - tick < 33) return; tick = ms;
   if (mode === 'scene') scene.step(ms);
+  journey.step(ms);
   for (const d of demos) { const r = d.cv.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.width && (!still() || !d.once)) { demo(d.id, d.cv, still() ? 2600 : ms); d.once = true; } }
-  if (cloth.rip < 1 && !$('result').hidden) { cloth.rip = Math.min(1, cloth.rip + .03); cloth.draw(); }
   const b = $('loom').getBoundingClientRect();
   if (b.bottom > 0 && b.top < innerHeight) {
     if (mode === 'rest' && !still()) { loom.push(murmur()); swell.k *= .93; loom.draw(swell); }
@@ -63,6 +67,7 @@ function resize() {
   if (mode === 'scene') scene.resize();
   for (const l of [loom, hem]) { if (l === loom && mode === 'scene') continue; const head = l.head / l.n; l.size(); if (mode === 'rest' || l === hem) { l.cols = []; fill(l); } else if (l.m) { l.fit(l.m, l.secs); l.head = head * l.n; } l.draw(); }
   if (last && !$('result').hidden) spread();
+  journey.route();
 }
 let width = innerWidth; addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; resize(); } });
 
@@ -80,22 +85,22 @@ async function check(blob, name) {
     const m = prepare(x), g = gate(m), c = {};
     if (!g.usable) throw fail('eSilent');
     Object.assign(loom, { m, secs: x.length / 16000 }); loom.fit(m, loom.secs); loom.head = 0; progress = .06; mode = 'check'; loom.draw();
-    $('loom').scrollIntoView({ block: 'center' });
-    const run = async (id, work) => { seat(id, 'work'); await sleep(450); c[id] = await work(); seat(id, c[id].state); };
+    $('loom').scrollIntoView({ block: 'center' }); await show3d.open(m, loom.secs);
+    const run = async (id, work) => { seat(id, 'work'); show3d.focus(id); show3d.progress(progress); await show3d.beat(1200, 450); c[id] = await work(); seat(id, c[id].state); show3d.found(id, c[id]); show3d.progress(progress + .05); await show3d.beat(1400, 0); };
     await run('breath', () => breath(m)); progress = .12; await run('place', () => place(m)); progress = .18;
-    say('preparing'); await load((a, b) => { progress = .18 + .3 * a / b; say('download', Math.round(a / 1e6), Math.round(b / 1e6)); });
+    say('preparing'); show3d.wide(); await load((a, b) => { show3d.progress(progress); progress = .18 + .3 * a / b; say('download', Math.round(a / 1e6), Math.round(b / 1e6)); });
     progress = .5; say('hearing'); await run('machine', async () => machine(await embed(x)));
     progress = .66; say('twinning'); await run('twin', () => twinTest(x, embed, c.machine.segs[0]));
     progress = .8; say('writing'); seat('words', 'work'); seat('dialect', 'work'); await sleep(60);
     let text = ''; try { text = await transcribe(x); } catch (e) { console.warn(e); }
     await run('dialect', () => dialect(text)); await run('words', () => words(text));
-    progress = .97; say('weighing'); $('pearl').classList.add('work');
-    const remote = JUDGE_URL && await consent(), [r] = await Promise.all([decide({ gate: g, council: c, seconds: whole, text }, remote, t, lang), sleep(900)]);
+    progress = .97; say('weighing'); $('pearl').classList.add('work'); show3d.judge();
+    const remote = JUDGE_URL && await consent(), [r] = await Promise.all([decide({ gate: g, council: c, seconds: whole, text }, remote, t, lang), show3d.beat(2300, 900)]);
     progress = 1; await sleep(350); loom.head = -1; mode = 'done'; loom.draw();
     last = { r, c, g, m, x, text, name, hash: clip.hash, whole, at: new Date() };
     if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('player').src = url;
-    say('done'); show(true);
-  } catch (e) { console.error(e); say(e.key || 'eNet'); SEATS.forEach(s => seat(s.id)); mode = 'rest'; loom.head = -1; }
+    say('done'); const torn = marks().filter(p => p.text !== 'pBreath'); await show3d.verdict(r, torn); show(true); await show3d.leave(); journey.tear();
+  } catch (e) { console.error(e); show3d.close(); say(e.key || 'eNet'); SEATS.forEach(s => seat(s.id)); mode = 'rest'; loom.head = -1; }
   finally { body.classList.remove('busy'); for (const b of ['rec', 'file', 'sample']) $(b).disabled = false; $('pearl').classList.remove('work'); }
 }
 const consent = () => new Promise(done => { const d = $('consent'), old = sessionStorage.ramsaText; if (old) return done(old === '1'); d.returnValue = '0'; d.showModal(); d.onclose = () => { sessionStorage.ramsaText = d.returnValue; done(d.returnValue === '1'); }; });
@@ -116,8 +121,8 @@ function show(fresh) {
   const hot = caught(text); $('text').replaceChildren(...(text ? text.split(/\s+/).flatMap(w => [hot(w) ? el('mark', w) : w, ' ']) : [t('noText')]));
   $('twinBox').hidden = !c.twin.copy;
   $('stamp').textContent = t('stamp', t(name), clock(whole), at.toLocaleString(lang === 'ar' ? 'ar-AE' : 'en-AE', { dateStyle: 'medium', timeStyle: 'short' }), hash);
-  cloth.rip = fresh && !still() ? 0 : 1; spread();
-  if (fresh) { $('box').classList.add('reveal'); $('result').focus({ preventScroll: true }); $('result').scrollIntoView(); if (kept('aSpeak') === '1') read(); }
+  cloth.rip = fresh && !still() ? 0 : 1; spread(); journey.route();
+  if (fresh) { $('box').classList.add('reveal'); $('result').focus({ preventScroll: true }); $('result').scrollIntoView({ behavior: 'instant' }); if (kept('aSpeak') === '1') read(); }
 }
 $('cloth').onclick = e => { if (!last) return; const b = $('cloth').getBoundingClientRect(); stopAt = 0; $('player').currentTime = (e.clientX - b.left) / b.width * cloth.secs; $('player').play(); };
 $('player').ontimeupdate = () => { if (stopAt && $('player').currentTime >= stopAt) { $('player').pause(); stopAt = 0; } };
@@ -132,7 +137,7 @@ function read() {
   u.lang = lang === 'ar' ? 'ar-SA' : 'en-GB'; u.voice = speechSynthesis.getVoices().find(v => v.lang.startsWith(lang)) || null; u.rate = .92; speechSynthesis.speak(u);
 }
 $('read').onclick = read; $('print').onclick = () => window.print();
-$('again').onclick = () => { speechSynthesis?.cancel(); $('player').pause(); $('result').hidden = true; last = null; mode = 'rest'; loom.head = -1; SEATS.forEach(s => seat(s.id)); say('privacy'); $('hero').scrollIntoView(); $('file').focus({ preventScroll: true }); };
+$('again').onclick = () => { speechSynthesis?.cancel(); $('player').pause(); $('result').hidden = true; journey.route(); last = null; mode = 'rest'; loom.head = -1; SEATS.forEach(s => seat(s.id)); say('privacy'); $('hero').scrollIntoView(); $('file').focus({ preventScroll: true }); };
 $('file').onchange = e => { const f = e.target.files[0]; if (f) check(f, f.name); e.target.value = ''; };
 if (SAMPLE) { $('sample').hidden = false; $('sample').onclick = async () => { try { check(await (await fetch(SAMPLE)).blob(), 'sampleName'); } catch { say('eNet'); } }; }
 for (const k of ['dragover', 'drop']) addEventListener(k, e => { e.preventDefault(); if (k === 'drop' && e.dataTransfer.files[0]) check(e.dataTransfer.files[0], e.dataTransfer.files[0].name); });
@@ -173,7 +178,7 @@ $('reset').onclick = () => Object.keys(ICON).forEach(k => set(k, 0));
 addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyA') { e.preventDefault(); openAccess(); } });
 
 for (const k in ICON) set(k, +kept(k) || 0, true);
-setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame);
+setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame); addEventListener('load', () => journey.route());
 scene.prepare();
 (() => new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting) && mode === 'rest') { me.disconnect(); scene.start(); } }, { threshold: .25 }).observe($('scene')))();
 

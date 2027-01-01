@@ -1,0 +1,7 @@
+{
+  "name": "ramsa",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "sh build.sh" },
+  "devDependencies": { "three": "^0.170.0", "esbuild": "^0.25.0", "lightningcss-cli": "^1.27.0" }
+}

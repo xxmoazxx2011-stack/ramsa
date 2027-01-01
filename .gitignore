@@ -8,3 +8,4 @@
 .env
 __pycache__/
 !assets/example-fake.mp3
+node_modules/

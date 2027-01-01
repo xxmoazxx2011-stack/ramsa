@@ -23,9 +23,9 @@ export function stitch(i, r, c) {
 const hash = (i, r) => { const s = Math.sin(i * 127.1 + r * 311.7) * 43758.5; return s - Math.floor(s); };
 
 export class Loom {
-  constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.cols = []; this.head = -1; this.from = 0; this.rip = 1; this.bare = false; this.size(); }
+  constructor(canvas, fixed) { this.cv = canvas; this.fixed = fixed; this.g = canvas.getContext('2d', { alpha: false }); this.cols = []; this.head = -1; this.from = 0; this.rip = 1; this.bare = false; this.size(); }
   size() {
-    const b = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+    const b = this.fixed || this.cv.getBoundingClientRect(), d = this.fixed ? 1 : Math.min(2, devicePixelRatio || 1);
     this.h = Math.max(1, Math.round(b.height * d / ROWS)); this.w = Math.max(2, Math.round(this.h * 1.25));
     this.n = Math.ceil(b.width * d / this.w) || 1; this.cv.width = Math.max(1, b.width * d); this.cv.height = this.h * ROWS;
   }
@@ -56,6 +56,11 @@ export class Loom {
       g.strokeStyle = C.saffron; g.lineWidth = Math.max(2, h / 2); g.beginPath(); g.moveTo(X, 0); g.lineTo(X, this.cv.height); g.stroke();
       g.fillStyle = C.bone; g.beginPath(); g.moveTo(X, Y - L); g.quadraticCurveTo(X + h * 3.4, Y, X, Y + L); g.quadraticCurveTo(X - h * 3.4, Y, X, Y - L); g.fill();
     } else if (this.head >= 0 && this.head < n) { g.fillStyle = '#fff'; g.fillRect(this.head * w, 0, Math.max(3, w / 2), this.cv.height); }
+  }
+  // The stitches that fall out where the cloth is cut, for the falling-thread effect.
+  loose() {
+    const out = []; this.cols.forEach((c, x) => { if (c.cut) for (let r = EDGE; r < ROWS - EDGE; r++) if (hash(x, r) < .42) out.push({ x: x * this.w, y: r * this.h, c: stitch(x + this.from, r, { ...c, a: Math.max(.5, c.a) }) }); });
+    return out;
   }
   push(c) { this.cols.push(c); this.from++; while (this.cols.length > this.n) this.cols.shift(); }
   // Weaves a whole recording into the width of the band.
