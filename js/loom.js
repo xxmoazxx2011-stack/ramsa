@@ -23,7 +23,7 @@ export function stitch(i, r, c) {
 const hash = (i, r) => { const s = Math.sin(i * 127.1 + r * 311.7) * 43758.5; return s - Math.floor(s); };
 
 export class Loom {
-  constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.cols = []; this.head = -1; this.from = 0; this.size(); }
+  constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); this.cols = []; this.head = -1; this.from = 0; this.rip = 1; this.bare = false; this.size(); }
   size() {
     const b = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
     this.h = Math.max(1, Math.round(b.height * d / ROWS)); this.w = Math.max(2, Math.round(this.h * 1.25));
@@ -37,18 +37,25 @@ export class Loom {
       let c = base;
       if (ease) { const k = Math.exp(-((x - swell.x * n) ** 2) / 160) * swell.k; if (k > .02) c = { ...base, a: Math.min(1, base.a + k * .75) }; }
       const ahead = this.head >= 0 && x > this.head;
+      // In the scene, cloth ahead of the shuttle is not woven yet: only the warp is there.
+      if (ahead && this.bare) { g.globalAlpha = 1; g.fillStyle = C.weft; g.fillRect(x * w, 0, Math.max(1, w / 4), this.cv.height); continue; }
+      const fresh = this.bare && this.head >= 0 ? Math.max(0, 1 - (this.head - x) / 9) : 0;
       for (let r = 0; r < ROWS; r++) {
-        let y = r * h, col = stitch(i, r, c);
+        let y = r * h + (fresh ? (r - MID) * h * fresh * .5 : 0), col = stitch(i, r, c);
         if (base.cut && r >= EDGE && r < ROWS - EDGE) {
-          const q = hash(x, r); if (q < .42) continue;
-          if (q > .8) y += h * Math.round(q * 3); col = q > .7 ? C.saffron : C.bone;
+          const q = hash(x, r); if (q < .42 * this.rip) continue;
+          if (q > .8) y += h * Math.round(q * 3 * this.rip); if (q < .9 * this.rip) col = q > .7 ? C.saffron : C.bone;
         }
         g.globalAlpha = ahead ? .28 : 1; g.fillStyle = col; g.fillRect(x * w, y, w - (w > 4 ? 1 : 0), h);
         if (h > 3) { g.globalAlpha = ahead ? .04 : .2; g.fillStyle = (x + r) % 2 ? '#000' : '#fff'; g.fillRect(x * w, y + h - 1, w, 1); }
       }
     }
     g.globalAlpha = 1;
-    if (this.head >= 0 && this.head < n) { g.fillStyle = '#fff'; g.fillRect(this.head * w, 0, Math.max(3, w / 2), this.cv.height); }
+    if (this.bare && this.head >= 0 && this.head < n) {
+      const X = this.head * w, Y = this.cv.height * (.5 + .36 * Math.sin(this.head * .9)), L = h * 7;
+      g.strokeStyle = C.saffron; g.lineWidth = Math.max(2, h / 2); g.beginPath(); g.moveTo(X, 0); g.lineTo(X, this.cv.height); g.stroke();
+      g.fillStyle = C.bone; g.beginPath(); g.moveTo(X, Y - L); g.quadraticCurveTo(X + h * 3.4, Y, X, Y + L); g.quadraticCurveTo(X - h * 3.4, Y, X, Y - L); g.fill();
+    } else if (this.head >= 0 && this.head < n) { g.fillStyle = '#fff'; g.fillRect(this.head * w, 0, Math.max(3, w / 2), this.cv.height); }
   }
   push(c) { this.cols.push(c); this.from++; while (this.cols.length > this.n) this.cols.shift(); }
   // Weaves a whole recording into the width of the band.

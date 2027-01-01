@@ -5,7 +5,8 @@ const pl = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n <= 10 ?
 export const T = {
   ar: {
     title: 'رمسة: هل هذا الصوت حقيقي؟', skip: 'تخطَّ إلى الفحص', home: 'رمسة، الصفحة الرئيسية', navCouncil: 'المجلس', navReport: 'أرقام الإبلاغ', navLimits: 'الدقة', access: 'الوصول', accessFull: 'تسهيلات الوصول', lang: 'English', langLabel: 'Switch to English',
-    h1: 'هل هذا الصوت حقيقي؟', sub: 'أعطِنا الرسالة الصوتية. ينسجها النول أمامك، ويفحصها ستة وكلاء، ثم يخبرك الحَكَم ماذا تفعل.',
+    h1: 'هذا صوت ابنك. هل هو ابنك؟', sub: 'صار تقليد أي صوت سهلًا. رمسة تفحص الرسالة الصوتية قبل أن تصدّقها، وتريك أين الخلل، وماذا تفعل الآن.',
+    sWho: 'ابني أحمد', sNum: 'رقم غير محفوظ', sHear: 'شغّل المشهد بالصوت', sMute: 'أوقف الصوت', sAgain: 'أعد المشهد', sNote: 'مشهد تمثيلي بصوت مولَّد', sStop: 'توقف. لا تحوّل.', sAria: 'مشهد متحرك: رسالة بصوت ابن تطلب مالًا. تُنسج الرسالة، ويلتقط وكيل الكلام طلب المال والاستعجال والسرية، فتظهر نصيحة: توقف، لا تحوّل.', fTrouble: 'ضائقة', fMoney: 'مال', fRush: 'استعجال', fSecret: 'سرية', sep: '، ',
     pick: 'اختر رسالة صوتية', rec: 'سجّل بصوتك', stop: 'أوقف التسجيل', sample: 'جرّب مثالًا مزيفًا', privacy: 'التسجيل لا يغادر جهازك.',
     loom: 'نسيج متحرك مستوحى من السدو، يتغير مع الصوت', judge: 'الحَكَم',
     reading: 'نقرأ الملف', preparing: 'نجهّز النموذج', download: (a, b) => `ننزّل النموذج مرة واحدة: ${a} من ${b} ميغابايت`, hearing: 'وكيل الآلة يستمع', twinning: 'وكيل التوأم ينسج نسخته', writing: 'وكيل الكلام يكتب ما قيل', weighing: 'الحَكَم يزن الأدلة', done: 'انتهى الفحص', recording: s => `نسجّل الآن ${s}. تكلّم عشر ثوانٍ على الأقل.`, recorded: 'تسجيل مباشر', sampleName: 'مثال مولَّد بالذكاء الاصطناعي (صوت من Munsit)',
@@ -43,7 +44,8 @@ export const T = {
   },
   en: {
     title: 'RAMSA: Is this voice real?', skip: 'Skip to the check', home: 'RAMSA home', navCouncil: 'The council', navReport: 'Report numbers', navLimits: 'Accuracy', access: 'Access', accessFull: 'Accessibility', lang: 'العربية', langLabel: 'التبديل إلى العربية',
-    h1: 'Is this voice real?', sub: 'Give us the voice note. The loom weaves it in front of you, six agents examine it, and the judge tells you what to do.',
+    h1: 'Your son’s voice. Is it him?', sub: 'Any voice can now be copied. RAMSA checks a voice note before you believe it, shows you what is wrong, and tells you what to do.',
+    sWho: 'My son Ahmed', sNum: 'Unknown number', sHear: 'Play the scene with sound', sMute: 'Stop the sound', sAgain: 'Replay', sNote: 'A staged scene with a generated voice', sStop: 'Stop. Do not pay.', sAria: 'Animated scene: a message in a son’s voice asks for money. It is woven, and the Words agent catches the request for money, the rush and the secrecy. The advice appears: stop, do not pay.', fTrouble: 'trouble', fMoney: 'money', fRush: 'rush', fSecret: 'secrecy', sep: ', ',
     pick: 'Choose a voice note', rec: 'Record your voice', stop: 'Stop recording', sample: 'Try a fake example', privacy: 'The recording never leaves your device.',
     loom: 'A moving weave inspired by Al Sadu that changes with sound', judge: 'Judge',
     reading: 'Reading the file', preparing: 'Preparing the model', download: (a, b) => `Downloading the model, once only: ${a} of ${b} MB`, hearing: 'The Machine agent is listening', twinning: 'The Twin agent is weaving its copy', writing: 'The Words agent is writing what was said', weighing: 'The judge is weighing the evidence', done: 'Check complete', recording: s => `Recording ${s}. Speak for at least ten seconds.`, recorded: 'Live recording', sampleName: 'AI-generated example (Munsit voice)',
@@ -92,6 +94,6 @@ export function big(node, text) {
   const read = document.createElement('span'); read.className = 'sr'; read.textContent = text;
   node.replaceChildren(read, ...words.flatMap(w => {
     const [width, d] = WORDS[w], s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
-    s.setAttribute('viewBox', `0 -1000 ${width} 1400`); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'gl'); s.style.width = width / 1000 + 'em'; p.setAttribute('d', d); s.append(p); return [s, ' '];
+    s.setAttribute('viewBox', `0 -1000 ${width} 1400`); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'gl'); s.style.width = width / 1000 + 'em'; p.setAttribute('d', d); s.append(p); return [s, node.id === 'h1' && w.endsWith('.') ? document.createElement('br') : ' '];
   }));
 }

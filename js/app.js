@@ -5,6 +5,8 @@ import { JUDGE_URL, MAX_SECONDS, SAMPLE } from './config.js';
 import { TEST } from './probe.js';
 import { t, big, lang, setLang } from './i18n.js';
 import { Loom, murmur } from './loom.js';
+import { Scene } from './scene.js';
+import { demo } from './demos.js';
 
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)], root = document.documentElement, body = document.body;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -14,13 +16,13 @@ let status = ['privacy'], last = null, url, stopAt = 0, mode = 'rest', progress 
 const say = (...k) => { status = k; $('status').textContent = t(...k); };
 
 // The agents hang from the weave like tassels.
-const drop = [26, 48, 66, 66, 48, 26];
+const drop = [14, 30, 42, 42, 30, 14];
 SEATS.forEach((s, i) => {
   const li = el('li'), L = drop[i]; li.id = 'seat-' + s.id;
   li.innerHTML = `<svg viewBox="0 0 44 ${L + 62}" height="${L + 62}" aria-hidden="true"><path d="M22 0V${L}" stroke-width="3"/><path d="M22 ${L}l11 12-11 12-11-12z"/><path d="M22 ${L + 6}l5 6-5 6-5-6z" fill="#0a1f3f" stroke="none"/><path d="M12 ${L + 26}h20" stroke-width="4"/>${[13, 17.5, 22, 26.5, 31].map((x, j) => `<path d="M${x} ${L + 28}v${[26, 31, 33, 30, 27][j]}" stroke-width="2.600"/>`).join('')}</svg>`;
   li.append(el('b'), el('small')); $('seats').append(li);
   if (i === 2) { const p = el('li', null, 'pearl'); p.id = 'pearl'; p.append(el('i')); $('seats').append(p); }
-  const d = el('div', null, s.weight); d.append(el('dt'), el('dd'), el('dd', null, 'w')); d.id = 'role-' + s.id; $('roles').append(d);
+  const d = el('div', null, s.weight), v = el('canvas'); v.setAttribute('aria-hidden', 'true'); d.append(v, el('dt'), el('dd'), el('dd', null, 'w')); d.id = 'role-' + s.id; $('roles').append(d);
 });
 const seat = (id, state) => { const li = $('seat-' + id); li.className = state || ''; li.lastChild.textContent = state ? t(state) : ''; };
 
@@ -29,9 +31,9 @@ function paint() {
   root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
   all('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); all('[data-l]').forEach(e => e.setAttribute('aria-label', t(e.dataset.l))); all('[data-h]').forEach(e => big(e, t(e.dataset.h)));
   $('lang').lang = lang === 'ar' ? 'en' : 'ar'; $('pearl').firstChild.textContent = t('judge'); if (recorder) $('rec').textContent = t('stop');
-  for (const s of SEATS) { big($('seat-' + s.id).children[1], t(s.id)); seat(s.id, $('seat-' + s.id).className); const [a, b, c] = $('role-' + s.id).children; big(a, t(s.id)); b.textContent = t(s.q); c.textContent = t(s.weight); }
+  for (const s of SEATS) { big($('seat-' + s.id).children[1], t(s.id)); seat(s.id, $('seat-' + s.id).className); const [, a, b, c] = $('role-' + s.id).children; big(a, t(s.id)); b.textContent = t(s.q); c.textContent = t(s.weight); }
   $('numbers').replaceChildren(...(TEST ? [[TEST.caught, t('nCaught', TEST.fake)], [TEST.cleared, t('nCleared', TEST.real)], [TEST.wrong, t('nFalse')], [TEST.unsure, t('nUnsure')]].map(([v, x]) => { const d = el('div'); d.append(el('b', Math.round(v * 100) + '%'), el('span', x)); return d; }) : []));
-  say(...status); tiles(); if (last) show(false);
+  scene.words(); say(...status); tiles(); if (last) show(false);
 }
 $('lang').onclick = () => { setLang(lang === 'ar' ? 'en' : 'ar'); keep('lang', lang); speechSynthesis?.cancel(); paint(); };
 
@@ -41,9 +43,14 @@ const swell = { x: .5, k: 0 }; let live = null, tick = 0;
 const fill = l => { while (l.cols.length < l.n) l.push(murmur()); l.from = 0; };
 const still = () => root.classList.contains('a-motion') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 $('loom').onpointermove = e => { const b = $('loom').getBoundingClientRect(); swell.x = (e.clientX - b.left) / b.width; swell.k = 1; };
+const scene = new Scene({ $, t, big, seat, loom, decode, still, seats: SEATS, setMode: m => { mode = m; }, src: SAMPLE });
+const demos = SEATS.map(s => ({ id: s.id, cv: $('role-' + s.id).firstChild }));
 function frame(ms) {
   requestAnimationFrame(frame);
-  if (ms - tick < 42) return; tick = ms;
+  if (ms - tick < 33) return; tick = ms;
+  if (mode === 'scene') scene.step(ms);
+  for (const d of demos) { const r = d.cv.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.width && (!still() || !d.once)) { demo(d.id, d.cv, still() ? 2600 : ms); d.once = true; } }
+  if (cloth.rip < 1 && !$('result').hidden) { cloth.rip = Math.min(1, cloth.rip + .03); cloth.draw(); }
   const b = $('loom').getBoundingClientRect();
   if (b.bottom > 0 && b.top < innerHeight) {
     if (mode === 'rest' && !still()) { loom.push(murmur()); swell.k *= .93; loom.draw(swell); }
@@ -53,13 +60,15 @@ function frame(ms) {
   if (!$('result').hidden && !$('player').paused) { cloth.head = $('player').currentTime / cloth.secs * cloth.n; cloth.draw(); }
 }
 function resize() {
-  for (const l of [loom, hem]) { const head = l.head / l.n; l.size(); if (mode === 'rest' || l === hem) { l.cols = []; fill(l); } else if (l.m) { l.fit(l.m, l.secs); l.head = head * l.n; } l.draw(); }
+  if (mode === 'scene') scene.resize();
+  for (const l of [loom, hem]) { if (l === loom && mode === 'scene') continue; const head = l.head / l.n; l.size(); if (mode === 'rest' || l === hem) { l.cols = []; fill(l); } else if (l.m) { l.fit(l.m, l.secs); l.head = head * l.n; } l.draw(); }
   if (last && !$('result').hidden) spread();
 }
 let width = innerWidth; addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; resize(); } });
 
 async function check(blob, name) {
   if (body.classList.contains('busy')) return;
+  scene.stop();
   body.classList.add('busy'); $('result').hidden = true; last = null; for (const b of ['rec', 'file', 'sample']) $(b).disabled = true;
   SEATS.forEach(s => seat(s.id)); $('player').pause();
   const fail = k => Object.assign(new Error(k), { key: k });
@@ -107,8 +116,8 @@ function show(fresh) {
   const hot = caught(text); $('text').replaceChildren(...(text ? text.split(/\s+/).flatMap(w => [hot(w) ? el('mark', w) : w, ' ']) : [t('noText')]));
   $('twinBox').hidden = !c.twin.copy;
   $('stamp').textContent = t('stamp', t(name), clock(whole), at.toLocaleString(lang === 'ar' ? 'ar-AE' : 'en-AE', { dateStyle: 'medium', timeStyle: 'short' }), hash);
-  spread();
-  if (fresh) { $('result').focus({ preventScroll: true }); $('result').scrollIntoView(); if (kept('aSpeak') === '1') read(); }
+  cloth.rip = fresh && !still() ? 0 : 1; spread();
+  if (fresh) { $('box').classList.add('reveal'); $('result').focus({ preventScroll: true }); $('result').scrollIntoView(); if (kept('aSpeak') === '1') read(); }
 }
 $('cloth').onclick = e => { if (!last) return; const b = $('cloth').getBoundingClientRect(); stopAt = 0; $('player').currentTime = (e.clientX - b.left) / b.width * cloth.secs; $('player').play(); };
 $('player').ontimeupdate = () => { if (stopAt && $('player').currentTime >= stopAt) { $('player').pause(); stopAt = 0; } };
@@ -131,6 +140,7 @@ for (const k of ['dragover', 'drop']) addEventListener(k, e => { e.preventDefaul
 let recorder;
 $('rec').onclick = async () => {
   if (recorder) return recorder.stop();
+  scene.stop();
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, echoCancellation: false, autoGainControl: false } }), parts = [], t0 = Date.now();
     const ctx = new AudioContext(); live = ctx.createAnalyser(); live.fftSize = 1024; live.wave = new Float32Array(1024); ctx.createMediaStreamSource(stream).connect(live);
@@ -164,3 +174,7 @@ addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyA') { e.preven
 
 for (const k in ICON) set(k, +kept(k) || 0, true);
 setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame);
+scene.ready().then(() => new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting) && mode === 'rest') { me.disconnect(); scene.start(); } }, { threshold: .55 }).observe($('scene')));
+
+// The measured numbers count up when they come into view.
+new IntersectionObserver((list, me) => { for (const e of list) if (e.isIntersecting && !still()) { me.disconnect(); all('#numbers b').forEach(b => { const to = parseInt(b.textContent), t0 = performance.now(); const go = n => { const k = Math.min(1, (n - t0) / 1100); b.textContent = Math.round(to * (1 - (1 - k) ** 3)) + '%'; if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }); } }, { threshold: .4 }).observe($('numbers'));
