@@ -1,0 +1,9 @@
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+*.mp4
+*.mov
+.env
+__pycache__/
