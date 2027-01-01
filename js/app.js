@@ -6,7 +6,7 @@ import { TEST } from './probe.js';
 import { t, big, lang, setLang } from './i18n.js';
 import { Loom, murmur } from './loom.js';
 import { Scene } from './scene.js';
-import { demo } from './demos.js';
+import { scene as demo } from './robots.js';
 import { Show } from './show.js';
 import { Journey } from './journey.js';
 

@@ -84,6 +84,7 @@ The first check downloads the speech model (about 200 MB), then the browser keep
 - The classifier was trained and tested on [ArA-DF-2026](https://huggingface.co/datasets/ArabicSpeech/ArA-DF-2026) by ArabicSpeech. No recordings from it are stored or shared here; check its licence before any commercial use.
 - Fonts: Readex Pro, Handjet and Aref Ruqaa (SIL OFL), with licences in [`fonts/`](fonts). Headlines are drawn in Thmanyah Sans as outlines. The font file itself is not included, in line with its licence.
 - Illustrations: generated with ChatGPT by Moaz Ibrahim for this project, then cut out and animated in code. They show no real person.
+- The robot agents: drawn and animated in code (`js/robots.js`), from a storyboard that Moaz Ibrahim generated with an image tool.
 - The 3D council is built in code with [three.js](https://github.com/mrdoob/three.js) (MIT). It runs beside the real check and shows each agent's real finding. It can be skipped, and it stays off when motion is turned off or WebGL is missing.
 - The built-in example is an AI-generated voice from Munsit, written and made for this demo. It imitates no real person.
 
