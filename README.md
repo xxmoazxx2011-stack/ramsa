@@ -41,7 +41,7 @@ The Machine agent learned from 855 Arabic clips. It was then tested once on 117 
 The rest got the answer "cannot say". Read this with care:
 
 - It is one small test from the same collection as the training data (Saudi, Egyptian and Standard Arabic). **Emirati voices have not been tested yet.**
-- On our own example, made with a generator that is not in the collection, the Machine agent leaned towards fake but did not pass the limit. The Words agent caught the scam.
+- On our own example, made with a generator that is not in the collection, the Machine agent answered "cannot say". The Words agent caught the scam.
 
 We also tried the other agents on 130 clips, and changed the rules to match what we saw:
 
