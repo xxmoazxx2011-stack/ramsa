@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رمسة: هل هذا الصوت حقيقي؟</title>
+<meta name="description" content="نموذج أولي يفحص الرسائل الصوتية العربية، ويوضح هل تبدو مزيفة، ولماذا، وماذا تفعل الآن. يعمل داخل متصفحك.">
+<meta name="theme-color" content="#0B2545">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/ReemKufi-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى الفحص</a>
+<header>
+  <a href="#main" class="brand" aria-label="رمسة، الصفحة الرئيسية"><img src="assets/logo-motion-dark.svg" alt="" width="138" height="92"></a>
+  <nav aria-label="أقسام الصفحة"><a href="#council">المجلس</a><a href="#limits">الدقة والحدود</a></nav>
+  <button id="ease" aria-expanded="false" aria-controls="easePanel">تسهيلات الوصول</button>
+</header>
+<section id="easePanel" aria-label="تسهيلات الوصول" hidden>
+  <fieldset><legend>حجم الخط</legend><button data-size="1">عادي</button><button data-size="1.2">كبير</button><button data-size="1.45">أكبر</button></fieldset>
+  <label><input type="checkbox" id="contrast"> تباين عالٍ</label>
+  <label><input type="checkbox" id="simple"> عرض مبسّط</label>
+  <label><input type="checkbox" id="speak"> اقرأ النتيجة بصوت مسموع</label>
+</section>
+
+<main id="main">
+  <section class="hero">
+    <div class="say"><h1>هل هذا الصوت حقيقي؟</h1><p>ضع الرسالة الصوتية أمام المجلس. ستة وكلاء يفحصونها، ثم يخبرك الحَكَم ماذا وجدوا، وماذا تفعل الآن.</p></div>
+    <div class="majlis" id="majlis">
+      <svg viewBox="0 0 640 330" aria-hidden="true"><path d="M70 300A250 250 0 0 1 570 300" fill="none" stroke="#3CCFC2" stroke-opacity=".45" stroke-width="2"/></svg>
+      <ol id="seats" aria-label="أعضاء المجلس"></ol>
+      <div class="pearl" id="pearl"><span>الحَكَم</span></div>
+      <div class="floor">
+        <label class="drop" id="drop"><input type="file" id="file" accept="audio/*,video/*,.ogg,.opus,.m4a"><b>اختر ملفًا</b><small>رسالة صوتية أو فيديو</small></label>
+        <button id="rec" aria-pressed="false">سجّل بصوتك</button>
+      </div>
+    </div>
+    <p id="status" role="status" aria-live="polite">الملف يبقى في جهازك. في المرة الأولى يُنزَّل النموذج، نحو 150 ميغابايت.</p>
+    <progress id="bar" max="1" value="0" aria-label="تقدم الفحص" hidden></progress>
+  </section>
+
+  <section id="result" tabindex="-1" aria-labelledby="verdict" hidden>
+    <div class="verdict" id="box">
+      <p class="kind">رأي المجلس</p>
+      <h2 id="verdict"></h2>
+      <p id="why"></p>
+      <div class="act"><h3>ماذا أفعل الآن؟</h3><p id="act"></p><p id="safe"></p></div>
+      <div class="row"><button id="read">استمع إلى النتيجة</button><button id="print">احفظ التقرير PDF</button><button id="again">افحص ملفًا آخر</button></div>
+      <p id="by"></p>
+    </div>
+    <div class="detail">
+      <h3>أين سمعنا ذلك؟</h3>
+      <div class="wave" id="wave" dir="ltr" role="img"></div>
+      <audio id="player" controls></audio>
+      <ul id="moments"></ul>
+      <h3>أقوال المجلس</h3>
+      <div id="said"></div>
+      <h3>ما قيل في الرسالة</h3>
+      <p id="text"></p>
+      <p class="fine">كتابة آلية قد تخطئ، وخصوصًا في اللهجات.</p>
+      <div class="paper"><p id="stamp"></p><p>الإبلاغ: منصة شرطة دبي للجرائم الإلكترونية <a href="https://www.ecrime.ae" rel="noopener">ecrime.ae</a>. لا ترسل «رمسة» شيئًا نيابة عنك.</p></div>
+    </div>
+  </section>
+
+  <section id="council" class="band"><h2>مجلس رمسة</h2><p class="lead">كل وكيل يسأل سؤالًا واحدًا. لا أحد منهم يحكم وحده.</p><dl id="roles"></dl></section>
+
+  <section id="limits" class="band sand"><h2>الدقة والحدود</h2>
+    <div id="numbers"></div>
+    <ul>
+      <li>«رمسة» نموذج أولي لطالب، وليست خدمة رسمية، ونتيجتها ليست دليلًا قضائيًا.</li>
+      <li>قد تخطئ في الاتجاهين: تشك في صوت حقيقي، أو يفوتها صوت مزيف.</li>
+      <li>الرسالة القصيرة أو المشوشة تحصل على فحص محدود. الفحص المحدود قد يحذّرك، لكنه لا يطمئنك أبدًا.</li>
+      <li>الفيديو يُفحص صوته فقط. الصورة لا تُفحص بعد.</li>
+      <li>وكيل التوأم تجريبي، ولا يدخل في القرار.</li>
+    </ul>
+  </section>
+</main>
+<footer><img src="assets/logo-dark.svg" alt="رمسة RAMSA" width="165" height="110"><p>مشروع مستقل لتحدي DeepfakeX، من إعداد معاذ إبراهيم. <a href="https://github.com/xxmoazxx2011-stack/ramsa">الشيفرة على GitHub</a></p></footer>
+<script type="module" src="js/app.js"></script>
+<noscript>تحتاج «رمسة» إلى تفعيل JavaScript حتى يعمل الفحص داخل جهازك.</noscript>
+</body>
+</html>

@@ -2,43 +2,61 @@
 
 **Arabic Voice Verification System | نظام التحقق من الصوت العربي**
 
-> Concept stage. The system has not been built or measured yet, so there are no accuracy or speed figures here.
-
 *Ramsa* means "talk" in Emirati Arabic, and is also a name for the dialect itself. Not all talk should be believed.
 
-RAMSA is a proposal for the **Deepfake Detection & Analysis** track of the DeepfakeX Challenge. Someone sends a suspicious voice note and learns whether it is likely fake, **and why**, with the exact seconds to listen to.
+Someone receives a suspicious voice note. RAMSA says whether it is likely fake, **why**, and which seconds to listen to. It also reads what was said, because a real voice can still be running a scam.
 
-📄 **[Read the full concept (PDF, Arabic)](docs/RAMSA.pdf)**
+Entry for the **Deepfake Detection & Analysis** track of the DeepfakeX Challenge. This is a first working prototype, built by a student. 📄 [Concept paper (PDF, Arabic)](docs/RAMSA.pdf)
 
 ## How it works
 
-1. **Quality gate:** clips that are too short or too damaged are not judged.
-2. **Six experts** each examine one side of the recording:
+Everything runs inside the browser. The recording is never uploaded.
 
-| Expert | Role |
-|---|---|
-| Dialect | Estimates the dialect and guides the others. Never votes |
-| Breath | Looks for natural breathing |
-| Letters | Checks letter sounds for that dialect |
-| Place | Compares echo and background noise across the clip |
-| Machine | Looks for traces of speech generation |
-| Twin | Makes a temporary synthetic copy, measures how close it is, then deletes it |
+1. **Quality gate.** A short or damaged clip gets a *limited check*. A limited check may warn, but it can never reassure.
+2. **Six agents** examine different sides of the recording:
 
-3. **Evidence collector:** organises the findings without giving an opinion.
-4. **Judge:** applies published rules. The result is *likely fake*, *no signs of forgery found*, or *not enough evidence*.
-5. **Signed PDF report** with a fixed safety line: if you are asked for money or a code, hang up and call a number you already know.
+| Agent | What it does | How | Counts in the verdict? |
+|---|---|---|---|
+| Machine | Looks for traces of speech generation | Whisper encoder features + a small classifier trained on Arabic real and fake speech | Yes, the main signal |
+| Breath | Pauses, breaths, long speech without a pause | Signal measurements | Never (see results) |
+| Place | Digital silence, sudden changes in background sound | Signal measurements | Silence counts a little |
+| Words | Money, codes, urgency, secrecy | Whisper transcript + published word rules | Sets the advice, not the fake/real call |
+| Dialect | Estimates the dialect mix | Transcript word lists | Never |
+| Twin | Rebuilds the clip synthetically and compares the two | Mel + Griffin-Lim rebuild, then deleted | Never. Research only |
 
-Videos are checked through their soundtrack. Lip-sync checking is planned for a later phase.
+3. **Judge.** Fixed rules in [`js/judge.js`](js/judge.js) give *likely fake*, *no signs of forgery found*, or *not enough evidence*. An optional AI judge ([`worker/`](worker)) can explain the evidence through an API. It receives text only, after the visitor agrees, and it can be more careful than the rules but never more certain.
+4. **Report** with the file's SHA-256 fingerprint and one fixed safety line: if you are asked for money or a code, hang up and call a number you already know.
 
-## First experiment
+## Measured results
 
-Is a fake recording closer to its synthetic twin than a real recording is? We will test this before and after messaging-app compression. If there is no clear difference, the twin is dropped and the result is published anyway.
+Testing is under way. Measured numbers will be added here.
 
-## Ground rules
+## Accessibility
 
-- Voices are used only with their owner's consent or under a suitable licence. No recordings are stored in this repository.
-- Results are guidance, not legal proof.
-- This is an independent entry, not an official Dubai Police project. Operation by Dubai Police and the eCrime link are proposals.
+Keyboard use, screen-reader labels and live status, larger text, high contrast, a simple view, read-aloud results, and states that never rely on colour alone. Reduced-motion settings are respected.
+
+## Run it
+
+It is a static site with no build step:
+
+```
+python3 -m http.server 8000
+```
+
+The first check downloads the speech model (about 200 MB), then the browser keeps it. A recent Chrome or Edge with WebGPU is fastest.
+
+## Limits
+
+- It makes mistakes in both directions. Results are guidance, not legal proof.
+- Generators it has not seen, heavy noise and recordings replayed through a speaker will lower its accuracy.
+- Videos are checked through their soundtrack only. The picture is not examined.
+- This is an independent student entry, not an official Dubai Police project. Operation by Dubai Police and the eCrime link are proposals.
+
+## Credits
+
+- [Whisper](https://github.com/openai/whisper) base (MIT), as [`onnx-community/whisper-base`](https://huggingface.co/onnx-community/whisper-base), running on [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0).
+- The classifier was trained and tested on [ArA-DF-2026](https://huggingface.co/datasets/ArabicSpeech/ArA-DF-2026) by ArabicSpeech. No recordings from it are stored or shared here; check its licence before any commercial use.
+- Fonts: Reem Kufi, IBM Plex Sans Arabic and Amiri (SIL OFL), with licences in [`fonts/`](fonts).
 
 ---
 
@@ -46,6 +64,6 @@ Is a fake recording closer to its synthetic twin than a real recording is? We wi
 
 ## بالعربية
 
-رمسة مقترح لنظام يفحص الرسائل الصوتية العربية، ويوضح هل التسجيل مزيف على الأرجح، ولماذا، وفي أي ثانية. المشروع في مرحلة الفكرة، ولم يُبنَ بعد. التفاصيل في [ملف PDF](docs/RAMSA.pdf).
+«رمسة» نموذج أولي يفحص الرسائل الصوتية العربية داخل جهازك، من دون رفع التسجيل. يوضح هل الصوت مزيف على الأرجح، ولماذا، وفي أي ثانية، ثم يخبرك ماذا تفعل. قد يخطئ في الاتجاهين، ونتيجته إرشادية وليست دليلًا قضائيًا. التفاصيل في [ملف PDF](docs/RAMSA.pdf).
 
 </div>
