@@ -2,6 +2,10 @@
 
 **Arabic Voice Verification System | نظام التحقق من الصوت العربي**
 
+### [▶ Open the live site | افتح الموقع](https://xxmoazxx2011-stack.github.io/ramsa/)
+
+![The opening scene: a message in a son's voice is woven and its warning signs are caught](docs/img/opening.jpg)
+
 *Ramsa* means "talk" in Emirati Arabic, and is also a name for the dialect itself. Not all talk should be believed.
 
 Someone receives a suspicious voice note. RAMSA says whether it is likely fake, **why**, and which seconds to listen to. It also reads what was said, because a real voice can still be running a scam.
@@ -26,6 +30,8 @@ Everything runs inside the browser. The recording is never uploaded. While it is
 
 3. **Judge.** Fixed rules in [`js/judge.js`](js/judge.js) give *likely fake*, *no signs of forgery found*, or *not enough evidence*. An optional AI judge ([`worker/`](worker)) can explain the evidence through an API. It receives text only, after the visitor agrees, and it can be more careful than the rules but never more certain.
 4. **Report** with the file's SHA-256 fingerprint and one fixed safety line: if you are asked for money or a code, hang up and call a number you already know.
+
+![The council in 3D while a voice is being checked](docs/img/council-3d.jpg)
 
 ## Measured results
 
