@@ -55,6 +55,7 @@ export class Majlis {
     this.cloth = this.mesh(new THREE.CylinderGeometry(ring, ring, 1.96, 200, 1, true), new THREE.MeshStandardMaterial({ map: this.tex, emissiveMap: this.tex, emissive: 0xffffff, emissiveIntensity: .42, side: THREE.DoubleSide, roughness: .85 }), 0, 0, 0, g); this.cloth.geometry.setDrawRange(0, 0);
     this.shuttle = this.mesh(new THREE.SphereGeometry(.2, 20, 14), this.gold, 0, 0, 0, g); this.shuttle.scale.set(.5, 1.9, .5);
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .5, leg = this.mesh(new THREE.CylinderGeometry(.045, .07, 1.05, 10), this.gold, Math.cos(a) * ring, -1.52, Math.sin(a) * ring, g); leg.rotation.z = 0; }
+    this.lamp = new THREE.PointLight(0xfff3dc, 0, 6); this.lamp.position.set(0, 2.6, 0); this.s.add(this.lamp);
     this.core = new THREE.PointLight(0xffc27a, 14, 12); this.core.position.y = 2; this.s.add(this.core);
   }
   seat(id, i) {
@@ -62,12 +63,12 @@ export class Majlis {
     this.cush ??= new THREE.MeshStandardMaterial({ map: band(96, 13, 16), roughness: .95 }); this.velvet ??= new THREE.MeshStandardMaterial({ color: 0x6b0d24, roughness: 1 });
     this.mesh(new THREE.CylinderGeometry(1.02, 1.1, .5, 48), [this.cush, this.velvet, this.velvet], 0, .27, 0, g);
     const mat = this.glow(TONE.idle, .6), halo = this.mesh(new THREE.TorusGeometry(1.24, .045, 10, 72), mat, 0, .05, 0, g); halo.rotation.x = Math.PI / 2;
-    const body = new THREE.Group(); body.position.y = .54; g.add(body); const light = new THREE.PointLight(TONE.idle, 0, 5); light.position.set(0, 2, 0); g.add(light);
+    const body = new THREE.Group(); body.position.y = .54; g.add(body); 
     // The thread that carries the voice to this agent.
     const from = V(Math.cos(a) * ring, 2.05, Math.sin(a) * ring), to = V(Math.cos(a) * (R - .15), 1.7, Math.sin(a) * (R - .15)), mid = from.clone().lerp(to, .5); mid.y += .95;
     const dash = canvas(64, 4, c => { const q = c.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, 'rgba(255,255,255,.08)'); q.addColorStop(.5, 'rgba(255,255,255,1)'); q.addColorStop(.62, 'rgba(255,255,255,.08)'); c.fillStyle = q; c.fillRect(0, 0, 64, 4); }); dash.wrapS = THREE.RepeatWrapping; dash.repeat.x = 4;
     const thread = this.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([from, mid, to]), 40, .035, 8), new THREE.MeshBasicMaterial({ map: dash, transparent: true, color: TONE.idle, depthWrite: false })); thread.material.opacity = .25;
-    const o = this.seats[id] = { a, g, body, mat, light, thread, dash, state: 'idle', pop: 0, spin: [] }; this[id + 'Shape'](body, o);
+    const o = this.seats[id] = { a, g, body, mat, thread, dash, state: 'idle', pop: 0, spin: [] }; this[id + 'Shape'](body, o);
   }
   lathe(p, mat, parent, seg = 40) { return this.mesh(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), seg), mat, 0, 0, 0, parent); }
   tube(p, r, mat, parent) { return this.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => V(...q))), 30, r, 10), mat, 0, 0, 0, parent); }
@@ -82,7 +83,7 @@ export class Majlis {
   // Machine: an astrolabe of turning rings around a lit core.
   machineShape(b, o) { const g = new THREE.Group(); g.position.y = 1; b.add(g); for (const [r, t] of [[.82, .045], [.64, .04], [.47, .035]]) { const q = new THREE.Group(); this.mesh(new THREE.TorusGeometry(r, t, 10, 64), this.gold, 0, 0, 0, q); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; this.mesh(new THREE.BoxGeometry(.035, .1, .035), this.gold, Math.cos(a) * r, Math.sin(a) * r, 0, q).rotation.z = a; } g.add(q); o.spin.push(q); } o.coreMesh = this.mesh(new THREE.IcosahedronGeometry(.24, 0), this.glow(0x2fd0c0, 1.4), 0, 0, 0, g); this.mesh(new THREE.CylinderGeometry(.05, .3, .22, 20), this.gold, 0, .1, 0, b); }
   // Place: a lantern that lights its surroundings.
-  placeShape(b) { this.mesh(new THREE.CylinderGeometry(.5, .56, .12, 6), this.gold, 0, .08, 0, b); this.mesh(new THREE.CylinderGeometry(.36, .36, .86, 6), new THREE.MeshStandardMaterial({ color: 0xffa94a, emissive: 0xff8a1e, emissiveIntensity: 1.1, transparent: true, opacity: .72, roughness: .2 }), 0, .58, 0, b); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .5236; this.mesh(new THREE.CylinderGeometry(.03, .03, .92, 6), this.gold, Math.cos(a) * .4, .58, Math.sin(a) * .4, b); } this.mesh(new THREE.ConeGeometry(.54, .5, 6), this.gold, 0, 1.28, 0, b); this.mesh(new THREE.TorusGeometry(.13, .028, 8, 24), this.gold, 0, 1.64, 0, b); const l = new THREE.PointLight(0xffa04a, 7, 4.5); l.position.y = .6; b.add(l); }
+  placeShape(b) { this.mesh(new THREE.CylinderGeometry(.5, .56, .12, 6), this.gold, 0, .08, 0, b); this.mesh(new THREE.CylinderGeometry(.36, .36, .86, 6), new THREE.MeshStandardMaterial({ color: 0xffa94a, emissive: 0xff8a1e, emissiveIntensity: 1.1, transparent: true, opacity: .72, roughness: .2 }), 0, .58, 0, b); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .5236; this.mesh(new THREE.CylinderGeometry(.03, .03, .92, 6), this.gold, Math.cos(a) * .4, .58, Math.sin(a) * .4, b); } this.mesh(new THREE.ConeGeometry(.54, .5, 6), this.gold, 0, 1.28, 0, b); this.mesh(new THREE.TorusGeometry(.13, .028, 8, 24), this.gold, 0, 1.64, 0, b); }
   // Words: an open book whose lines light up.
   wordsShape(b, o) {
     const page = canvas(256, 320, (c, w, h) => { c.fillStyle = '#fff3dc'; c.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { c.fillStyle = i % 4 === 2 ? '#d2213c' : '#4a5c7c'; c.fillRect(26 + (i * 37) % 60, 30 + i * 30, w - 60 - (i * 37) % 60, 10); } });
@@ -93,18 +94,20 @@ export class Majlis {
   // Twin: two matching spindles, one wound with the voice and one with its copy.
   twinShape(b, o) { for (const d of [-1, 1]) { const g = new THREE.Group(); g.position.x = d * .44; this.lathe([[0, 0], [.07, .05], [.07, .3], [.3, .36], [.3, .42], [.06, .46], [.05, 1.7], [.1, 1.74], [0, 1.86]], this.gold, g, 24); for (let i = 0; i < 9; i++) { const t = this.mesh(new THREE.TorusGeometry(.07 + .2 * Math.sin((i + .8) / 10 * Math.PI), .062, 8, 28), new THREE.MeshStandardMaterial({ color: d < 0 ? [0xd2213c, 0xffb02e, 0xfff3dc][i % 3] : [0x2fd0c0, 0x0f8f8a, 0xfff3dc][i % 3], roughness: .9 }), 0, .56 + i * .11, 0, g); t.rotation.x = Math.PI / 2; } b.add(g); o.spin.push(g); } }
   pearl() {
-    this.ball = this.mesh(new THREE.SphereGeometry(.72, 64, 40), new THREE.MeshPhysicalMaterial({ color: 0xfbeccb, roughness: .16, metalness: .05, clearcoat: 1, clearcoatRoughness: .08, iridescence: 1, iridescenceIOR: 1.4, envMapIntensity: 2.2, emissive: 0xffe3ac, emissiveIntensity: .12 }), 0, 8.6);
+    this.ball = this.mesh(new THREE.SphereGeometry(.72, 64, 40), new THREE.MeshPhysicalMaterial({ color: 0xfbeccb, roughness: .16, metalness: .05, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 2.2, emissive: 0xffe3ac, emissiveIntensity: .12 }), 0, 8.6);
     this.beam = this.mesh(new THREE.CylinderGeometry(.5, 2.1, 7, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xffdf9c, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 4.7); this.ballY = 8.6;
   }
   dust() { const n = this.small ? 160 : 420, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 2 + Math.random() * 10; p.set([Math.cos(a) * r, Math.random() * 8, Math.sin(a) * r], i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); this.motes = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffd79a, size: .035, transparent: true, opacity: .7, depthWrite: false })); this.s.add(this.motes); }
 
   fit() { const w = innerWidth, h = innerHeight; this.tall = w < h; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = this.tall ? 58 : 42; this.cam.updateProjectionMatrix(); }
+  // Builds every shader before the curtain rises. Drivers can take seconds over this.
+  async warm() { this.cloth.geometry.setDrawRange(0, 6); await this.r.compileAsync(this.s, this.cam); this.cloth.geometry.setDrawRange(0, 0); this.r.render(this.s, this.cam); await new Promise(r => setTimeout(r, 30)); }
   // The voice itself: the same columns that the page weaves.
   voice(m, seconds) { this.m = m; this.secs = seconds; this.loom.fit(m, seconds); this.loom.draw(); this.tex.needsUpdate = true; }
   progress(p) { this.p = p; }
   overview() { this.at = null; }
   focus(id) { this.at = id; this.set(id, 'work'); }
-  set(id, state) { const o = this.seats[id]; if (!o) return; o.state = state; if (state !== 'work') o.pop = 1; const c = TONE[state]; o.mat.color.setHex(c); o.mat.emissive.setHex(c); o.mat.emissiveIntensity = state === 'work' ? 1.5 : 2; o.light.color.setHex(c); o.thread.material.color.setHex(c); }
+  set(id, state) { const o = this.seats[id]; if (!o) return; o.state = state; if (state !== 'work') o.pop = 1; const c = TONE[state]; o.mat.color.setHex(c); o.mat.emissive.setHex(c); o.mat.emissiveIntensity = state === 'work' ? 1.5 : 2; if (this.at === id) this.lamp.color.setHex(c); o.thread.material.color.setHex(c); }
   judge() { this.at = 'judge'; this.fall = true; }
   // The verdict: marked moments tear out of the cloth, and the pearl takes the colour of the answer.
   verdict(tone, cuts) {
@@ -117,10 +120,10 @@ export class Majlis {
     mesh.frustumCulled = false; this.s.add(mesh);
   }
 
-  start() { this.run = true; this.clock.getDelta(); let n = 0, t0 = performance.now();
+  start() { this.run = true; this.clock.getDelta(); let n = 0, t0 = 0;
     // A weak graphics chip gets fewer pixels first, and the flat view if that is not enough.
-    setTimeout(() => { if (!this.run || location.hash === '#3d' || document.hidden) return; const fps = n / (performance.now() - t0) * 1000; if (fps < 9) this.slow?.(); else if (fps < 26) { this.r.setPixelRatio(.8); this.fit(); } }, 1500);
-    const go = () => { if (!this.run) return; n++; requestAnimationFrame(go); this.frame(Math.min(.05, this.clock.getDelta())); }; go(); }
+    const judge = now => { if (location.hash === '#3d' || document.hidden) return; const fps = 30000 / (now - t0); if (fps < 7) this.slow?.(); else if (fps < 26) { this.r.setPixelRatio(.8); this.fit(); } };
+    const go = now => { if (!this.run) return; requestAnimationFrame(go); if (++n === 15) t0 = now; if (n === 45) judge(now); this.frame(Math.min(.05, this.clock.getDelta())); }; requestAnimationFrame(go); }
   frame(dt) {
     const t = this.time += dt, k = 1 - Math.exp(-dt * 2.7), far = this.tall ? 1.42 : 1;
     // Camera
@@ -133,7 +136,8 @@ export class Majlis {
     this.shown += (this.p - this.shown) * Math.min(1, dt * 2.2); const n = Math.floor(this.shown * 200), edge = n / 200 * Math.PI * 2 + Math.PI / 2; this.cloth.geometry.setDrawRange(0, n * 6);
     this.shuttle.visible = this.shown < .99; this.shuttle.position.set(Math.sin(n / 200 * Math.PI * 2) * (ring + .1), Math.sin(t * 7) * .72, Math.cos(n / 200 * Math.PI * 2) * (ring + .1)); this.edge = edge; this.ring.rotation.y = Math.sin(t * .1) * .12;
     // Agents
-    for (const id in this.seats) { const o = this.seats[id], on = o.state === 'work'; o.dash.offset.x -= dt * (on ? 1.6 : .25); o.thread.material.opacity += ((on ? 1 : o.state === 'idle' ? .18 : .6) - o.thread.material.opacity) * k; o.light.intensity += ((on ? 16 + Math.sin(t * 6) * 5 : o.state === 'idle' ? 0 : 7) - o.light.intensity) * k; o.pop *= Math.exp(-dt * 3); const lift = on ? .16 + Math.sin(t * 2.4) * .07 : 0; o.body.position.y += (.54 + lift - o.body.position.y) * k * 2; o.body.scale.setScalar(1 + o.pop * .16 * Math.sin(o.pop * 9)); const turn = on ? 2.6 : .25; o.spin.forEach((q, i) => { if (id === 'machine') { q.rotation.x += dt * turn * (i + 1) * .5; q.rotation.y += dt * turn * (3 - i) * .4; } else q.rotation.y += dt * turn * (i ? -1.4 : 1.4); }); if (id === 'dialect') o.body.rotation.z = on ? Math.sin(t * 2.2) * .13 : o.body.rotation.z * .95; if (o.page) o.page.emissiveIntensity = on ? .55 + Math.sin(t * 7) * .3 : .25;
+    { const o = this.seats[this.at], want = o ? (o.state === 'work' ? 17 + Math.sin(t * 6) * 5 : 11) : 0; if (o) this.lamp.position.lerp(V(Math.cos(o.a) * R, 2.7, Math.sin(o.a) * R), k * 2); this.lamp.intensity += (want - this.lamp.intensity) * k; }
+    for (const id in this.seats) { const o = this.seats[id], on = o.state === 'work'; o.dash.offset.x -= dt * (on ? 1.6 : .25); o.thread.material.opacity += ((on ? 1 : o.state === 'idle' ? .18 : .6) - o.thread.material.opacity) * k; o.pop *= Math.exp(-dt * 3); const lift = on ? .16 + Math.sin(t * 2.4) * .07 : 0; o.body.position.y += (.54 + lift - o.body.position.y) * k * 2; o.body.scale.setScalar(1 + o.pop * .16 * Math.sin(o.pop * 9)); const turn = on ? 2.6 : .25; o.spin.forEach((q, i) => { if (id === 'machine') { q.rotation.x += dt * turn * (i + 1) * .5; q.rotation.y += dt * turn * (3 - i) * .4; } else q.rotation.y += dt * turn * (i ? -1.4 : 1.4); }); if (id === 'dialect') o.body.rotation.z = on ? Math.sin(t * 2.2) * .13 : o.body.rotation.z * .95; if (o.page) o.page.emissiveIntensity = on ? .55 + Math.sin(t * 7) * .3 : .25;
       if (o.smoke) for (const s of o.smoke) { const q = (s.userData.k + t * (on ? .3 : .12)) % 1, w = Math.sin(t * 1.6) * .5 + .5; s.position.set(Math.sin(q * 7 + t) * .22 * q, .95 + q * (1.6 + w * .9), Math.cos(q * 5 + t) * .16 * q); s.scale.setScalar(.25 + q * .95); s.material.opacity = Math.sin(q * Math.PI) * (on ? .85 : .4); } }
     this.lamps.forEach((l, i) => { l.rotation.z = Math.sin(t * .8 + i) * .05; }); this.motes.rotation.y = t * .02;
     // Judge

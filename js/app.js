@@ -182,6 +182,10 @@ setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame); 
 scene.prepare();
 (() => new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting) && mode === 'rest') { me.disconnect(); scene.start(); } }, { threshold: .25 }).observe($('scene')))();
 
+// Get the 3D council ready once the visitor shows interest, or when the opening scene has finished.
+for (const e of ['pointerenter', 'focusin', 'touchstart']) $('controls').addEventListener(e, () => show3d.prepare(), { once: true, passive: true });
+if (innerWidth > 800) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => show3d.prepare()), 11000);
+
 // Threads of a stolen voice weave its copy when the picture comes into view.
 {
   const box = $('steal'), c = ['#2fd0c0', '#d2213c', '#ffb02e', '#fff3dc', '#d2213c', '#2fd0c0', '#ffb02e'];
