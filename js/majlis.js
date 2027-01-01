@@ -22,7 +22,7 @@ export class Majlis {
   constructor(host, slow) {
     this.host = host; this.slow = slow; this.side = document.documentElement.dir === 'rtl' ? 1 : -1; this.small = innerWidth < 800;
     const r = this.r = new THREE.WebGLRenderer({ canvas: host, antialias: !this.small, powerPreference: 'default' });
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, this.small ? 1.4 : 1.6)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, this.small ? 1.3 : 1.15)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     const s = this.s = new THREE.Scene(); s.background = new THREE.Color(0x010d24); s.fog = new THREE.Fog(0x010d24, 15, 34);
     const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .42; pm.dispose();
     this.cam = new THREE.PerspectiveCamera(42, 1, .1, 80); this.eye = V(0, 9, 17); this.look = V(0, 1.4, 0); this.cam.position.copy(this.eye); this.to = { eye: V(0, 6, 13), look: V(0, 1.6, 0) };
@@ -122,8 +122,10 @@ export class Majlis {
 
   start() { this.run = true; this.clock.getDelta(); let n = 0, t0 = 0;
     // A weak graphics chip gets fewer pixels first, and the flat view if that is not enough.
-    const judge = now => { if (location.hash === '#3d' || document.hidden) return; const fps = 30000 / (now - t0); if (fps < 7) this.slow?.(); else if (fps < 26) { this.r.setPixelRatio(.8); this.fit(); } };
-    const go = now => { if (!this.run) return; requestAnimationFrame(go); if (++n === 15) t0 = now; if (n === 45) judge(now); this.frame(Math.min(.05, this.clock.getDelta())); }; requestAnimationFrame(go); }
+    const judge = now => { if (location.hash === '#3d' || document.hidden) return; const fps = 30000 / (now - t0); if (fps < 7) this.slow?.(); else if (fps < 18) { this.r.setPixelRatio(.8); this.fit(); } };
+    const go = now => { if (!this.run) return; requestAnimationFrame(go);
+      // Thirty frames a second leaves the graphics chip free for the model that is listening.
+      if (now - (this.was || 0) < 30) return; this.was = now; if (++n === 15) t0 = now; if (n === 45) judge(now); this.frame(Math.min(.05, this.clock.getDelta())); }; requestAnimationFrame(go); }
   frame(dt) {
     const t = this.time += dt, k = 1 - Math.exp(-dt * 2.7), far = this.tall ? 1.42 : 1;
     // Camera

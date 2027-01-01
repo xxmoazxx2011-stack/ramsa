@@ -24,7 +24,7 @@ SEATS.forEach((s, i) => {
   li.innerHTML = `<svg viewBox="0 0 44 ${L + 62}" height="${L + 62}" aria-hidden="true"><path d="M22 0V${L}" stroke-width="3"/><path d="M22 ${L}l11 12-11 12-11-12z"/><path d="M22 ${L + 6}l5 6-5 6-5-6z" fill="#02183c" stroke="none"/><path d="M12 ${L + 26}h20" stroke-width="4"/>${[13, 17.5, 22, 26.5, 31].map((x, j) => `<path d="M${x} ${L + 28}v${[26, 31, 33, 30, 27][j]}" stroke-width="2.600"/>`).join('')}</svg>`;
   li.append(el('b'), el('small')); $('seats').append(li);
   if (i === 2) { const p = el('li', null, 'pearl'); p.id = 'pearl'; p.append(el('i')); $('seats').append(p); }
-  const d = el('div', null, s.weight), v = el('canvas'); v.setAttribute('aria-hidden', 'true'); d.append(v, el('dt'), el('dd'), el('dd', null, 'w')); d.id = 'role-' + s.id; $('roles').append(d);
+  const d = el('div', null, s.weight), v = el('canvas'); v.setAttribute('aria-hidden', 'true'); d.append(v, el('dt'), el('dd', null, 'w'), el('dd'), el('dd')); d.id = 'role-' + s.id; $('roles').append(d);
 });
 const seat = (id, state) => { const li = $('seat-' + id); li.className = state || ''; li.lastChild.textContent = state ? t(state) : ''; };
 
@@ -33,7 +33,7 @@ function paint() {
   root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
   all('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); all('[data-l]').forEach(e => e.setAttribute('aria-label', t(e.dataset.l))); all('[data-h]').forEach(e => big(e, t(e.dataset.h)));
   $('lang').lang = lang === 'ar' ? 'en' : 'ar'; $('pearl').firstChild.textContent = t('judge'); if (recorder) $('rec').textContent = t('stop');
-  for (const s of SEATS) { big($('seat-' + s.id).children[1], t(s.id)); seat(s.id, $('seat-' + s.id).className); const [, a, b, c] = $('role-' + s.id).children; big(a, t(s.id)); b.textContent = t(s.q); c.textContent = t(s.weight); }
+  for (const s of SEATS) { big($('seat-' + s.id).children[1], t(s.id)); seat(s.id, $('seat-' + s.id).className); const [, a, w, b, c] = $('role-' + s.id).children, K = s.id[0].toUpperCase() + s.id.slice(1); big(a, t(s.id)); w.textContent = t(s.weight); b.textContent = t('a' + K); c.textContent = t('b' + K); }
   $('numbers').replaceChildren(...(TEST ? [[TEST.caught, t('nCaught', TEST.fake)], [TEST.cleared, t('nCleared', TEST.real)], [TEST.wrong, t('nFalse')], [TEST.unsure, t('nUnsure')]].map(([v, x]) => { const d = el('div'); d.append(el('b', Math.round(v * 100) + '%'), el('span', x)); return d; }) : []));
   scene.words(); say(...status); tiles(); if (last) show(false);
 }
@@ -86,14 +86,14 @@ async function check(blob, name) {
     if (!g.usable) throw fail('eSilent');
     Object.assign(loom, { m, secs: x.length / 16000 }); loom.fit(m, loom.secs); loom.head = 0; progress = .06; mode = 'check'; loom.draw();
     $('loom').scrollIntoView({ block: 'center' }); await show3d.open(m, loom.secs);
-    const run = async (id, work) => { seat(id, 'work'); show3d.focus(id); show3d.progress(progress); await show3d.beat(1200, 450); c[id] = await work(); seat(id, c[id].state); show3d.found(id, c[id]); show3d.progress(progress + .05); await show3d.beat(1400, 0); };
+    const run = async (id, work) => { seat(id, 'work'); show3d.focus(id); show3d.progress(progress); await show3d.beat(950, 450); c[id] = await work(); seat(id, c[id].state); show3d.found(id, c[id]); show3d.progress(progress + .05); await show3d.beat(1250, 0); };
     await run('breath', () => breath(m)); progress = .12; await run('place', () => place(m)); progress = .18;
     say('preparing'); show3d.wide(); await load((a, b) => { show3d.progress(progress); progress = .18 + .3 * a / b; say('download', Math.round(a / 1e6), Math.round(b / 1e6)); });
     progress = .5; say('hearing'); await run('machine', async () => machine(await embed(x)));
     progress = .66; say('twinning'); await run('twin', () => twinTest(x, embed, c.machine.segs[0]));
-    progress = .8; say('writing'); seat('words', 'work'); seat('dialect', 'work'); await sleep(60);
+    progress = .8; say('writing'); seat('words', 'work'); seat('dialect', 'work'); show3d.focus('words'); show3d.progress(.9); await show3d.beat(700, 60);
     let text = ''; try { text = await transcribe(x); } catch (e) { console.warn(e); }
-    await run('dialect', () => dialect(text)); await run('words', () => words(text));
+    c.words = words(text); seat('words', c.words.state); show3d.found('words', c.words); await show3d.beat(1700, 0); await run('dialect', () => dialect(text));
     progress = .97; say('weighing'); $('pearl').classList.add('work'); show3d.judge();
     const remote = JUDGE_URL && await consent(), [r] = await Promise.all([decide({ gate: g, council: c, seconds: whole, text }, remote, t, lang), show3d.beat(2300, 900)]);
     progress = 1; await sleep(350); loom.head = -1; mode = 'done'; loom.draw();

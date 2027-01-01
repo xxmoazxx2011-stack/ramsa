@@ -18,10 +18,10 @@ Everything runs inside the browser. The recording is never uploaded. While it is
 | Agent | What it does | How | Counts in the verdict? |
 |---|---|---|---|
 | Machine | Looks for traces of speech generation | Whisper encoder features + a small classifier trained on Arabic real and fake speech | Yes, the main signal |
-| Breath | Pauses, breaths, long speech without a pause | Signal measurements | Never (see results) |
+| Breath | Pauses, breaths, long speech without a pause | Signal measurements | No. It marks moments to listen to |
 | Place | Digital silence, sudden changes in background sound | Signal measurements | Silence counts a little |
 | Words | Money, codes, urgency, secrecy | Whisper transcript + published word rules | Sets the advice, not the fake/real call |
-| Dialect | Estimates the dialect mix | Transcript word lists | Never |
+| Dialect | Estimates the dialect mix | Transcript word lists | It guides the judge: for a dialect the model was not tested on, stronger evidence is needed. It never counts against the speaker |
 | Twin | Rebuilds the clip synthetically and compares the two | Mel + Griffin-Lim rebuild, then deleted | Never. Research only |
 
 3. **Judge.** Fixed rules in [`js/judge.js`](js/judge.js) give *likely fake*, *no signs of forgery found*, or *not enough evidence*. An optional AI judge ([`worker/`](worker)) can explain the evidence through an API. It receives text only, after the visitor agrees, and it can be more careful than the rules but never more certain.
