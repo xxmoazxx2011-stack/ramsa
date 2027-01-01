@@ -56,7 +56,7 @@ export class Loom {
     const L = m.level, S = L.length / this.n; this.from = 0; this.head = -1;
     this.cols = Array.from({ length: this.n }, (_, i) => {
       let p = -90, f = 0, k = 0; for (let j = Math.floor(i * S); j < Math.max((i + 1) * S, Math.floor(i * S) + 1) && j < L.length; j++) { p = Math.max(p, L[j]); f += m.flat[j]; k++; }
-      const t = (i + .5) / this.n * seconds; return { a: Math.max(0, Math.min(1, (p - m.top + 34) / 36)), n: f / (k || 1) > .22 ? 1 : 0, cut: cuts.some(c => t >= c.from && t <= c.to) };
+      const t = (i + .5) / this.n * seconds; return { a: Math.max(0, Math.min(1, (p - m.top + 34) / 36)), n: f / (k || 1) > .07 ? 1 : 0, cut: cuts.some(c => t >= c.from && t <= c.to) };
     });
   }
 }

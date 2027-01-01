@@ -85,7 +85,7 @@ export function dialect(text) {
 
 const SIGNS = [
   ['code', /(رمز|كود|otp|او تي بي|رقم سري|الرقم السري|باسورد|كلمه السر|كلمه المرور|cvv|رقم البطاقه|بيانات البطاقه)/],
-  ['money', /(حول(ي|ها|هم| لي| له| المبلغ| الفلوس| فلوس| درهم| \d)|تحول لي|تحويل|فلوس|مبلغ|درهم|دراهم|ريال|جنيه|مصاري|دولار|الحساب البنكي|رقم الحساب|ايبان|iban|ادفع|تدفع|دفعه|سلف)/],
+  ['money', /(حوال ل|حول(ي|ها|هم| ل| المبلغ| الفلوس| فلوس| درهم| \d)|(الف|الاف|ميه|مليون) دره|تحول لي|تحويل|فلوس|مبلغ|درهم|دراهم|ريال|جنيه|مصاري|دولار|الحساب البنكي|رقم الحساب|ايبان|iban|ادفع|تدفع|دفعه|سلف)/],
   ['rush', /(الحين|هالحين|فورا|بسرعه|ضروري|حالا|دلوقتي|عاجل|مستعجل|قبل ما|في اسرع|هلق|الان)/],
   ['secret', /(لا تقول|ما تقول|متقول|ماتقول|لا تخبر|ما تخبر|بيني وبينك|بينا|لا تعلم|محد يدري|ما حد يعرف)/],
   ['power', /(شرطه|الشرطه|نيابه|محكمه|مخالفه|مخالفات|قضيه|توقيف|الاقامه|المصرف المركزي|البنك المركزي|هويتك|الهويه الرقميه|ضابط)/],
@@ -98,7 +98,7 @@ export function words(text) {
   if (t.split(' ').length < 3) return { state: 'unsure', lean: 0, risk: null, signs: [], points: [], line: ['wordsFew'] };
   const signs = SIGNS.filter(s => s[1].test(t)).map(s => s[0]), has = k => signs.includes(k);
   const push = ['rush', 'power', 'trouble'].filter(has).length;
-  const risk = has('code') || (has('money') && push) || (has('link') && push) ? 'high' : signs.length && !(signs.length === 1 && has('rush')) ? 'some' : 'none';
+  const risk = has('code') || (has('money') && push) || (has('link') && push) || (has('secret') && push > 1) ? 'high' : signs.length && !(signs.length === 1 && has('rush')) ? 'some' : 'none';
   const line = risk === 'none' ? ['wordsNone'] : ['wordsSigns', signs];
   return { state: risk === 'high' ? 'alert' : risk === 'some' ? 'unsure' : 'calm', lean: 0, risk, signs, points: [], line };
 }

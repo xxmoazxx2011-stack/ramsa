@@ -29,7 +29,26 @@ Everything runs inside the browser. The recording is never uploaded. While it is
 
 ## Measured results
 
-Testing is under way. Measured numbers will be added here.
+The Machine agent learned from 855 Arabic clips. It was then tested once on 117 to 118 different clips that played no part in training or tuning, using the same scoring as the site (fake above 0.7, clear below 0.3, otherwise "cannot say").
+
+| | Original audio | Opus, 20 kbit/s (like a messaging app) |
+|---|---|---|
+| Fake clips caught | 50 of 72 (69%) | 48 of 71 (68%) |
+| Fake clips wrongly cleared | 3 of 72 (4%) | 4 of 71 (6%) |
+| Real clips cleared | 37 of 46 (80%) | 37 of 46 (80%) |
+| Real clips wrongly accused | 2 of 46 (4%) | 4 of 46 (9%) |
+
+The rest got the answer "cannot say". Read this with care:
+
+- It is one small test from the same collection as the training data (Saudi, Egyptian and Standard Arabic). **Emirati voices have not been tested yet.**
+- On our own example, made with a generator that is not in the collection, the Machine agent leaned towards fake but did not pass the limit. The Words agent caught the scam.
+
+We also tried the other agents on 130 clips, and changed the rules to match what we saw:
+
+- Breath-like sounds appeared in 41% of fakes and 26% of real clips, so breathing is never treated as proof.
+- Digital silence appeared in 37% of fakes and 12% of real clips, so it counts a little.
+- Sudden background changes appeared in 14% of fakes and 19% of real clips, so they are only pointed out.
+- The twin has not been validated, so it is left out of the decision.
 
 ## Accessibility
 
