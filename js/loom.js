@@ -1,6 +1,6 @@
 // The loom: turns a voice into a woven band inspired by Al Sadu. Every column is a moment of sound.
 // a = loudness 0..1, n = how breathy or hissing the sound is 0..1, cut = a moment the council marked.
-const C = { night: '#0a1f3f', weft: '#12305a', madder: '#d2213c', wine: '#8f1230', saffron: '#ffb02e', bone: '#fff3dc', mint: '#2fd0c0', teal: '#0f8f8a' };
+const C = { night: '#02183c', weft: '#12305a', madder: '#d2213c', wine: '#8f1230', saffron: '#ffb02e', bone: '#fff3dc', mint: '#2fd0c0', teal: '#0f8f8a' };
 const ROWS = 45, MID = 22, EDGE = 6, HALF = MID - EDGE;
 
 function edge(i, r) {
@@ -31,7 +31,7 @@ export class Loom {
   }
   draw(swell) {
     const { g, w, h, n } = this, ease = swell ? 1 : 0;
-    g.fillStyle = '#061630'; g.fillRect(0, 0, this.cv.width, this.cv.height);
+    g.fillStyle = '#02122e'; g.fillRect(0, 0, this.cv.width, this.cv.height);
     for (let x = 0; x < n; x++) {
       const i = x + this.from, base = this.cols[x]; if (!base) continue;
       let c = base;

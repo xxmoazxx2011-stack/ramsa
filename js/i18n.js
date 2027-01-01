@@ -23,6 +23,7 @@ export const T = {
     said: 'أقوال المجلس', text: 'ما قيل في الرسالة', noText: 'لم نفهم كلامًا واضحًا.', textNote: 'كتابة آلية قد تخطئ، وخصوصًا في اللهجات. الكلمات المظللة هي ما أثار انتباه وكيل الكلام.',
     twinT: 'اسمع توأم هذا الصوت', twinP: 'صنع جهازك الآن نسخة صناعية بدائية من أول أربع ثوانٍ، ولم يرسلها ولم يحفظها. قارن بأذنك.', twinA: 'الأصل', twinB: 'التوأم',
     stamp: (n, d, w, h) => `الملف: ${n}. المدة: ${d}. وقت الفحص: ${w}. بصمة الملف SHA-256: ${h}`,
+    theftH: 'هكذا يُسرق الصوت', theftP: 'مقطع قصير منشور قد يكفي لصنع نسخة تتكلم بلسان صاحبه، وتقول ما لم يقله.', theftA: 'خيوط صوت شاب تنتقل من فمه وتنسج رأسًا بلا ملامح يشبهه.',
     council: 'كيف يحكم المجلس؟', councilP: 'كل وكيل يسأل سؤالًا واحدًا، ولا أحد يحكم وحده. وقد جرّبنا أسئلتهم على تسجيلات عربية، فما لم ينجح منها لا يدخل في الحكم.',
     counts: 'يؤثر في الحكم', little: 'يؤثر قليلًا', advice: 'يحدد النصيحة', never: 'لا يدخل في الحكم',
     report: 'أبلغ قبل أن يتكرر', reportP: 'إن حوّلت مالًا أو أعطيت رمزًا، فاتصل ببنكك أولًا من الرقم المكتوب على بطاقتك، ثم أبلغ.',
@@ -62,9 +63,10 @@ export const T = {
     said: 'What the council said', text: 'What was said', noText: 'We could not make out clear speech.', textNote: 'Automatic transcript. It makes mistakes, especially with dialects. Highlighted words caught the Words agent’s attention.',
     twinT: 'Hear this voice’s twin', twinP: 'Your device has just made a crude synthetic copy of the first four seconds. It was not sent or saved. Compare them by ear.', twinA: 'Original', twinB: 'Twin',
     stamp: (n, d, w, h) => `File: ${n}. Length: ${d}. Checked: ${w}. SHA-256 fingerprint: ${h}`,
+    theftH: 'This is how a voice is stolen', theftP: 'A short clip posted online can be enough to build a copy that speaks in someone’s voice and says things they never said.', theftA: 'Threads of a young man’s voice leave his mouth and weave a faceless head shaped like his.',
     council: 'How does the council decide?', councilP: 'Each agent asks one question, and no one decides alone. We tried their questions on Arabic recordings. The ones that did not work are left out of the decision.',
     counts: 'Counts in the decision', little: 'Counts a little', advice: 'Sets the advice', never: 'Left out of the decision',
-    report: 'Report it before it happens again', reportP: 'If you sent money or gave out a code, first call your bank on the number printed on your card. Then report it.',
+    report: 'Report it now', reportP: 'If you sent money or gave out a code, first call your bank on the number printed on your card. Then report it.',
     r901: 'Dubai Police', r901p: 'For non-emergency reports', r800: 'Aman service, Abu Dhabi Police', r800p: 'Or text 2828', r999: 'Emergency', r999p: 'For immediate danger, in any emirate', rweb: 'eCrime platform, Dubai Police', rwebp: 'Report cybercrime online', reportN: 'RAMSA does not send reports for you, and is not part of any of these organisations.',
     limits: 'What we know, and what we do not', nCaught: n => `of ${n} fake clips were called fake by the Machine agent`, nCleared: n => `of ${n} real clips were found to have no traces of generation`, nFalse: 'of the real clips were wrongly accused', nUnsure: 'of all clips got the answer: cannot say',
     l1: 'RAMSA is a first prototype made by a student. Its result is not legal proof.', l2: 'It makes mistakes both ways. It can doubt a real voice, and it can miss a fake one.', l3: 'A short or noisy message gets a limited check, which may warn you but never reassures you.', l4: 'For videos, only the sound is checked. The picture is not examined yet.', l5: 'These numbers come from Saudi, Egyptian and Standard Arabic recordings, compressed the way messaging apps do. We have not tested Emirati voices yet, and accuracy may fall with newer generators.',
@@ -94,6 +96,6 @@ export function big(node, text) {
   const read = document.createElement('span'); read.className = 'sr'; read.textContent = text;
   node.replaceChildren(read, ...words.flatMap(w => {
     const [width, d] = WORDS[w], s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
-    s.setAttribute('viewBox', `0 -1000 ${width} 1400`); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'gl'); s.style.width = width / 1000 + 'em'; p.setAttribute('d', d); s.append(p); return [s, node.id === 'h1' && w.endsWith('.') ? document.createElement('br') : ' '];
+    s.setAttribute('viewBox', `0 -1000 ${width} 1400`); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'gl'); s.style.width = width / 1000 + 'em'; p.setAttribute('d', d); s.append(p); return [s, (node.id === 'h1' || node.parentNode?.id === 'sStop') && w.endsWith('.') ? document.createElement('br') : ' '];
   }));
 }

@@ -19,7 +19,7 @@ const say = (...k) => { status = k; $('status').textContent = t(...k); };
 const drop = [14, 30, 42, 42, 30, 14];
 SEATS.forEach((s, i) => {
   const li = el('li'), L = drop[i]; li.id = 'seat-' + s.id;
-  li.innerHTML = `<svg viewBox="0 0 44 ${L + 62}" height="${L + 62}" aria-hidden="true"><path d="M22 0V${L}" stroke-width="3"/><path d="M22 ${L}l11 12-11 12-11-12z"/><path d="M22 ${L + 6}l5 6-5 6-5-6z" fill="#0a1f3f" stroke="none"/><path d="M12 ${L + 26}h20" stroke-width="4"/>${[13, 17.5, 22, 26.5, 31].map((x, j) => `<path d="M${x} ${L + 28}v${[26, 31, 33, 30, 27][j]}" stroke-width="2.600"/>`).join('')}</svg>`;
+  li.innerHTML = `<svg viewBox="0 0 44 ${L + 62}" height="${L + 62}" aria-hidden="true"><path d="M22 0V${L}" stroke-width="3"/><path d="M22 ${L}l11 12-11 12-11-12z"/><path d="M22 ${L + 6}l5 6-5 6-5-6z" fill="#02183c" stroke="none"/><path d="M12 ${L + 26}h20" stroke-width="4"/>${[13, 17.5, 22, 26.5, 31].map((x, j) => `<path d="M${x} ${L + 28}v${[26, 31, 33, 30, 27][j]}" stroke-width="2.600"/>`).join('')}</svg>`;
   li.append(el('b'), el('small')); $('seats').append(li);
   if (i === 2) { const p = el('li', null, 'pearl'); p.id = 'pearl'; p.append(el('i')); $('seats').append(p); }
   const d = el('div', null, s.weight), v = el('canvas'); v.setAttribute('aria-hidden', 'true'); d.append(v, el('dt'), el('dd'), el('dd', null, 'w')); d.id = 'role-' + s.id; $('roles').append(d);
@@ -175,6 +175,13 @@ addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyA') { e.preven
 for (const k in ICON) set(k, +kept(k) || 0, true);
 setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame);
 scene.ready().then(() => new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting) && mode === 'rest') { me.disconnect(); scene.start(); } }, { threshold: .55 }).observe($('scene')));
+
+// Threads of a stolen voice weave its copy when the picture comes into view.
+{
+  const box = $('steal'), c = ['#2fd0c0', '#d2213c', '#ffb02e', '#fff3dc', '#d2213c', '#2fd0c0', '#ffb02e'];
+  box.lastChild.innerHTML = c.map((k, i) => { const a = (i - 3) * 30, b = (i % 2 ? 1 : -1) * (26 + i * 7); return `<path pathLength="100" stroke="${k}" style="--i:${i}" d="M274 152C360 ${152 + a} 420 ${150 + a + b} 496 ${150 + b}S640 ${150 - a * .7} 717 147"/>`; }).join('');
+  new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting)) { me.disconnect(); box.classList.add('go'); } }, { threshold: .5 }).observe(box);
+}
 
 // The measured numbers count up when they come into view.
 new IntersectionObserver((list, me) => { for (const e of list) if (e.isIntersecting && !still()) { me.disconnect(); all('#numbers b').forEach(b => { const to = parseInt(b.textContent), t0 = performance.now(); const go = n => { const k = Math.min(1, (n - t0) / 1100); b.textContent = Math.round(to * (1 - (1 - k) ** 3)) + '%'; if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }); } }, { threshold: .4 }).observe($('numbers'));

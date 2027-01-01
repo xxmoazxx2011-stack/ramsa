@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>رمسة: هل هذا الصوت حقيقي؟</title>
 <meta name="description" content="رمسة تفحص الرسائل الصوتية العربية داخل متصفحك، وتوضح هل تبدو مزيفة، ولماذا، وماذا تفعل الآن. RAMSA checks Arabic voice notes in your browser.">
-<meta name="theme-color" content="#0a1f3f">
+<meta name="theme-color" content="#02183c">
+<meta property="og:title" content="رمسة: هذا صوت ابنك. هل هو ابنك؟">
+<meta property="og:description" content="تفحص الرسالة الصوتية قبل أن تصدّقها، وتريك أين الخلل، وماذا تفعل الآن.">
+<meta property="og:image" content="https://xxmoazxx2011-stack.github.io/ramsa/assets/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/ReadexPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
@@ -32,6 +36,7 @@
         <p id="status" role="status" aria-live="polite">التسجيل لا يغادر جهازك.</p>
       </div>
       <div class="scene" id="scene">
+        <img class="father" id="father" src="assets/father.webp" alt="" width="1060" height="708" fetchpriority="high">
         <div class="ctl"><button id="hear" data-t="sHear">شغّل المشهد بالصوت</button><button id="replay" data-t="sAgain">أعد المشهد</button><small data-t="sNote">مشهد تمثيلي بصوت مولَّد</small></div>
         <div class="chat" role="img" data-l="sAria">
           <div class="who"><i aria-hidden="true"></i><div><b data-t="sWho">ابني أحمد</b><small data-t="sNum">رقم غير محفوظ</small></div></div>
@@ -71,17 +76,21 @@
     </div>
   </section>
 
+  <section id="theft"><div class="tx"><h2 data-h="theftH">هكذا يُسرق الصوت</h2><p class="lead" data-t="theftP"></p></div>
+    <div class="steal" id="steal" role="img" data-l="theftA"><img src="assets/voice.webp" alt="" width="500" height="283"><img class="copy" src="assets/copy.webp" alt="" width="470" height="283"><svg viewBox="0 0 970 283" aria-hidden="true"></svg></div></section>
+
   <section id="council"><h2 data-h="council">كيف يحكم المجلس؟</h2><p class="lead" data-t="councilP"></p><dl id="roles"></dl></section>
 
   <section id="report">
-    <h2 data-h="report">أبلغ قبل أن يتكرر</h2><p class="lead" data-t="reportP"></p>
+    <div class="tale"><img src="assets/together.webp" alt="" width="1672" height="346" loading="lazy"><div><h2 data-h="report">أبلغ قبل أن يتكرر</h2><p class="lead" data-t="reportP"></p></div></div>
+    <div class="calls">
     <ul>
       <li><a href="tel:901"><b dir="ltr">901</b><strong data-t="r901">شرطة دبي</strong><span data-t="r901p"></span></a></li>
       <li><a href="tel:8002626"><b dir="ltr">800 2626</b><strong data-t="r800">خدمة أمان، شرطة أبوظبي</strong><span data-t="r800p"></span></a></li>
       <li><a href="tel:999"><b dir="ltr">999</b><strong data-t="r999">الطوارئ</strong><span data-t="r999p"></span></a></li>
       <li><a href="https://www.ecrime.ae" rel="noopener"><b dir="ltr">ecrime.ae</b><strong data-t="rweb">منصة eCrime، شرطة دبي</strong><span data-t="rwebp"></span></a></li>
     </ul>
-    <p class="fine" data-t="reportN"></p>
+    <p class="fine" data-t="reportN"></p></div>
   </section>
 
   <section id="limits"><h2 data-h="limits">ما نعرفه وما لا نعرفه</h2><div id="numbers"></div>

@@ -1,5 +1,5 @@
 // One small moving picture for each agent, showing the question it asks.
-const C = { night: '#0a1f3f', weft: '#1b4377', madder: '#e0304c', saffron: '#ffb02e', bone: '#fff3dc', mint: '#2fd0c0' };
+const C = { night: '#02183c', weft: '#1b4377', madder: '#e0304c', saffron: '#ffb02e', bone: '#fff3dc', mint: '#2fd0c0' };
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const bar = (g, x, h, H, w, c) => { g.fillStyle = c; g.fillRect(x, H / 2 - h / 2, w, h); };
 const amp = i => .25 + .75 * Math.abs(Math.sin(i * .55) * Math.sin(i * .17 + 1));

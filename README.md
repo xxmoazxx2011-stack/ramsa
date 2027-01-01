@@ -76,6 +76,7 @@ The first check downloads the speech model (about 200 MB), then the browser keep
 - [Whisper](https://github.com/openai/whisper) base (MIT), as [`onnx-community/whisper-base`](https://huggingface.co/onnx-community/whisper-base), running on [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0).
 - The classifier was trained and tested on [ArA-DF-2026](https://huggingface.co/datasets/ArabicSpeech/ArA-DF-2026) by ArabicSpeech. No recordings from it are stored or shared here; check its licence before any commercial use.
 - Fonts: Readex Pro, Handjet and Aref Ruqaa (SIL OFL), with licences in [`fonts/`](fonts). Headlines are drawn in Thmanyah Sans as outlines. The font file itself is not included, in line with its licence.
+- Illustrations: generated with ChatGPT by Moaz Ibrahim for this project, then cut out and animated in code. They show no real person.
 - The built-in example is an AI-generated voice from Munsit, written and made for this demo. It imitates no real person.
 
 ---
