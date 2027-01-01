@@ -120,12 +120,12 @@ export class Majlis {
     mesh.frustumCulled = false; this.s.add(mesh);
   }
 
-  start() { this.run = true; this.clock.getDelta(); let n = 0, t0 = 0;
+  start() { this.run = true; this.clock.getDelta(); let n = 0;
     // A weak graphics chip gets fewer pixels first, and the flat view if that is not enough.
-    const judge = now => { if (location.hash === '#3d' || document.hidden) return; const fps = 30000 / (now - t0); if (fps < 7) this.slow?.(); else if (fps < 18) { this.r.setPixelRatio(.8); this.fit(); } };
+    const gaps = [], judge = () => { if (location.hash === '#3d' || document.hidden) return; const fps = 1000 / gaps.sort((a, b) => a - b)[gaps.length >> 1]; if (fps < 7) this.slow?.(); else if (fps < 18) { this.r.setPixelRatio(.8); this.fit(); } };
     const go = now => { if (!this.run) return; requestAnimationFrame(go);
       // Thirty frames a second leaves the graphics chip free for the model that is listening.
-      if (now - (this.was || 0) < (this.gap || 30)) return; this.was = now; if (++n === 15) t0 = now; if (n === 45) judge(now); this.frame(Math.min(.05, this.clock.getDelta())); }; requestAnimationFrame(go); }
+      if (now - (this.was || 0) < (this.gap || 30)) return; if (++n > 15 && n <= 75) gaps.push(now - this.was); this.was = now; if (n === 75) judge(); this.frame(Math.min(.05, this.clock.getDelta())); }; requestAnimationFrame(go); }
   frame(dt) {
     const t = this.time += dt, k = 1 - Math.exp(-dt * 2.7), far = this.tall ? 1.42 : 1;
     // Camera

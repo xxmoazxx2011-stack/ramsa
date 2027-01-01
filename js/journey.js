@@ -10,7 +10,7 @@ export class Journey {
     // Pictures unroll and numbers tick in, once each, as they arrive.
     const seen = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { seen.unobserve(e.target); e.target.classList.add('seen'); if (e.target.matches('#report li') && !this.still()) this.dial(e.target.querySelector('b')); } }, { threshold: .3 }); all('#roles>div,#report li').forEach((e, i) => { e.style.setProperty('--d', i % 3 * .12 + 's'); seen.observe(e); });
   }
-  dial(b) { const to = b.textContent, t0 = performance.now(), box = b.closest('a'); box.setAttribute('aria-label', box.textContent); const go = n => { const k = (n - t0) / 900; b.textContent = k >= 1 ? to : [...to].map((c, i) => /[0-9a-z]/.test(c) && i / to.length > k - .15 ? '0123456789'[Math.floor(Math.random() * 10)] : c).join(''); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }
+  dial(b) { const to = b.textContent, t0 = performance.now(), box = b.closest('a'); box.setAttribute('aria-label', box.textContent); const go = n => { const k = (n - t0) / 900; b.textContent = k >= 1 ? to : [...to].map((c, i) => /[0-9a-zA-Z]/.test(c) && i / to.length > k - .15 ? '0123456789'[Math.floor(Math.random() * 10)] : c).join(''); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }
 
   // The rope runs in the page margins, so it never covers the words.
   route() {
