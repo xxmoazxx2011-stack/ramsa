@@ -56,9 +56,10 @@ Arabic and English. An access menu (Alt + A) offers larger text, high contrast, 
 
 ## Run it
 
-It is a static site with no build step:
+It is a static site. The source is in `js/` and `css/`. After a change, `sh build.sh` packs it into `dist/` for older browsers and refreshes the version stamps.
 
 ```
+sh build.sh
 python3 -m http.server 8000
 ```
 

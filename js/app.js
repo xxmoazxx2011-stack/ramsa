@@ -43,7 +43,7 @@ const swell = { x: .5, k: 0 }; let live = null, tick = 0;
 const fill = l => { while (l.cols.length < l.n) l.push(murmur()); l.from = 0; };
 const still = () => root.classList.contains('a-motion') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 $('loom').onpointermove = e => { const b = $('loom').getBoundingClientRect(); swell.x = (e.clientX - b.left) / b.width; swell.k = 1; };
-const scene = new Scene({ $, t, big, seat, loom, decode, still, seats: SEATS, setMode: m => { mode = m; }, src: SAMPLE });
+const scene = new Scene({ $, t, big, seat, loom, still, seats: SEATS, setMode: m => { mode = m; }, src: SAMPLE });
 const demos = SEATS.map(s => ({ id: s.id, cv: $('role-' + s.id).firstChild }));
 function frame(ms) {
   requestAnimationFrame(frame);
@@ -174,7 +174,8 @@ addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyA') { e.preven
 
 for (const k in ICON) set(k, +kept(k) || 0, true);
 setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame);
-scene.ready().then(() => new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting) && mode === 'rest') { me.disconnect(); scene.start(); } }, { threshold: .55 }).observe($('scene')));
+scene.prepare();
+(() => new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting) && mode === 'rest') { me.disconnect(); scene.start(); } }, { threshold: .25 }).observe($('scene')))();
 
 // Threads of a stolen voice weave its copy when the picture comes into view.
 {

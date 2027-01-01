@@ -1,5 +1,5 @@
 // The opening scene. A message in a son's voice arrives, is woven, and the words that give it away fly to the agent that caught them.
-import { measure } from './dsp.js';
+import { CLIP } from './scene-data.js';
 
 // When each word is spoken in the example clip, in seconds. The fourth value names the sign it sets off.
 const LINE = [[.1, 'ألو'], [.45, 'يبه،'], [.85, 'أنا'], [1.05, 'في'], [1.2, 'مشكلة', 'fTrouble'], [1.6, 'كبيرة!'], [2.2, 'تلفوني'], [2.6, 'ضاع،'], [2.95, 'وهذا'], [3.2, 'رقم'], [3.4, 'ربيعي.'], [3.95, 'حوّل لي', 'fMoney'], [4.35, 'خمسة'], [4.6, 'آلاف'], [4.85, 'درهم'], [5.1, 'الحين،', 'fRush'], [5.3, 'ضروري!'], [5.82, 'ولا تقول', 'fSecret'], [6.25, 'لأمي.']];
@@ -8,8 +8,8 @@ const COLORS = ['#d2213c', '#ffb02e', '#fff3dc', '#2fd0c0'];
 
 export class Scene {
   constructor(o) { Object.assign(this, o); this.on = false; this.audio = null; this.$('hear').onclick = () => this.sound(); this.$('replay').onclick = () => { this.hush(); this.start(); }; }
-  async ready() {
-    try { const { x } = await this.decode(await (await fetch(this.src)).blob()); this.m = measure(x); } catch { this.$('scene').hidden = true; return; }
+  prepare() {
+    this.m = CLIP; this.track = new Audio(); this.track.preload = 'auto'; this.track.src = this.src;
     const L = this.m.level, step = L.length / BARS;
     this.$('bars').replaceChildren(...Array.from({ length: BARS }, (_, i) => { const b = document.createElement('b'); let p = -90; for (let j = Math.floor(i * step); j < (i + 1) * step; j++) p = Math.max(p, L[j] ?? -90); b.style.height = Math.max(8, Math.min(100, (p - this.m.top + 34) / 36 * 100)) + '%'; return b; }));
   }
@@ -64,7 +64,9 @@ export class Scene {
   }
   sound() {
     if (this.audio) { this.hush(); return; }
-    this.audio = new Audio(this.src); this.start(); this.audio.play().catch(() => this.hush()); this.$('hear').textContent = this.t('sMute');
+    this.audio = this.track; this.audio.currentTime = 0; this.start(); const go = this.audio.play(); if (go) go.catch(() => this.hush());
+    // If the sound has not begun after three seconds, carry on in silence.
+    setTimeout(() => { if (this.audio && this.audio.currentTime < .05) this.hush(); }, 3000); this.$('hear').textContent = this.t('sMute');
   }
   hush() { if (this.audio) { this.audio.pause(); this.audio = null; if (this.on && !this.over) this.t0 = performance.now() - this.loom.head / this.loom.n * LEN / .9 * 1000; } this.$('hear').textContent = this.t('sHear'); }
   stop() { this.hush(); this.on = false; this.over = false; this.loom.bare = false; this.loom.rip = 1; this.$('threads').classList.remove('on'); this.$('sStop').hidden = true; this.$('pearl').classList.remove('work'); document.querySelectorAll('.fly').forEach(f => f.remove()); }
