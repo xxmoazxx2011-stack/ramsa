@@ -85,14 +85,18 @@ async function check(blob, name) {
     const m = prepare(x), g = gate(m), c = {};
     if (!g.usable) throw fail('eSilent');
     Object.assign(loom, { m, secs: x.length / 16000 }); loom.fit(m, loom.secs); loom.head = 0; progress = .06; mode = 'check'; loom.draw();
-    $('loom').scrollIntoView({ block: 'center' }); await show3d.open(m, loom.secs);
+    $('loom').scrollIntoView({ block: 'center' });
+    // The model loads while the first two agents, who do not need it, are at work.
+    let got = null; const model = load((a, b) => { got = [a, b]; }); model.catch(() => {});
+    await show3d.open(m, loom.secs);
     const run = async (id, work) => { seat(id, 'work'); show3d.focus(id); show3d.progress(progress); await show3d.beat(950, 450); c[id] = await work(); seat(id, c[id].state); show3d.found(id, c[id]); show3d.progress(progress + .05); await show3d.beat(1250, 0); };
     await run('breath', () => breath(m)); progress = .12; await run('place', () => place(m)); progress = .18;
-    say('preparing'); show3d.wide(); await load((a, b) => { show3d.progress(progress); progress = .18 + .3 * a / b; say('download', Math.round(a / 1e6), Math.round(b / 1e6)); });
+    say('preparing'); let ready = false; model.then(() => { ready = true; }, () => { ready = true; }); await sleep(60);
+    if (!ready) show3d.wide(); while (!ready) { if (got) { progress = .18 + .3 * got[0] / got[1]; show3d.progress(progress); say('download', Math.round(got[0] / 1e6), Math.round(got[1] / 1e6)); } await sleep(200); } await model;
     progress = .5; say('hearing'); await run('machine', async () => machine(await embed(x)));
     progress = .66; say('twinning'); await run('twin', () => twinTest(x, embed, c.machine.segs[0]));
     progress = .8; say('writing'); seat('words', 'work'); seat('dialect', 'work'); show3d.focus('words'); show3d.progress(.9); await show3d.beat(700, 60);
-    let text = ''; try { text = await transcribe(x); } catch (e) { console.warn(e); }
+    show3d.rest(true); let text = ''; try { text = await transcribe(x); } catch (e) { console.warn(e); } show3d.rest(false);
     c.words = words(text); seat('words', c.words.state); show3d.found('words', c.words); await show3d.beat(1700, 0); await run('dialect', () => dialect(text));
     progress = .97; say('weighing'); $('pearl').classList.add('work'); show3d.judge();
     const remote = JUDGE_URL && await consent(), [r] = await Promise.all([decide({ gate: g, council: c, seconds: whole, text }, remote, t, lang), show3d.beat(2300, 900)]);

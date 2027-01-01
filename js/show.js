@@ -19,6 +19,7 @@ export class Show {
   focus(id) { if (!this.m) return; this.m.focus(id); this.card(this.t(id), this.t(this.questions[id])); }
   found(id, r) { if (!this.m) return; this.m.set(id, r.state); this.card(this.t(id), this.t(...r.line), r.state); }
   wide() { if (this.m) { this.m.overview(); this.card(this.t('stOpen'), ''); } }
+  rest(on) { if (this.m) this.m.gap = on ? 80 : 30; }
   progress(p) { this.m?.progress(p); }
   judge() { if (this.m) { this.m.progress(1); this.m.judge(); this.card(this.t('stJudge'), this.t('stJudgeP')); } }
   beat(show, flat) { return sleep(this.m ? show : flat); }

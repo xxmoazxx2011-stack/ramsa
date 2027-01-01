@@ -125,7 +125,7 @@ export class Majlis {
     const judge = now => { if (location.hash === '#3d' || document.hidden) return; const fps = 30000 / (now - t0); if (fps < 7) this.slow?.(); else if (fps < 18) { this.r.setPixelRatio(.8); this.fit(); } };
     const go = now => { if (!this.run) return; requestAnimationFrame(go);
       // Thirty frames a second leaves the graphics chip free for the model that is listening.
-      if (now - (this.was || 0) < 30) return; this.was = now; if (++n === 15) t0 = now; if (n === 45) judge(now); this.frame(Math.min(.05, this.clock.getDelta())); }; requestAnimationFrame(go); }
+      if (now - (this.was || 0) < (this.gap || 30)) return; this.was = now; if (++n === 15) t0 = now; if (n === 45) judge(now); this.frame(Math.min(.05, this.clock.getDelta())); }; requestAnimationFrame(go); }
   frame(dt) {
     const t = this.time += dt, k = 1 - Math.exp(-dt * 2.7), far = this.tall ? 1.42 : 1;
     // Camera
