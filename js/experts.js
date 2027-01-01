@@ -5,7 +5,9 @@ import { scoreSegments } from './probe.js';
 
 export const SEATS = [
   { id: 'dialect', q: 'qDialect', weight: 'guides' }, { id: 'breath', q: 'qBreath', weight: 'points' }, { id: 'machine', q: 'qMachine', weight: 'counts' },
-  { id: 'place', q: 'qPlace', weight: 'little' }, { id: 'words', q: 'qWords', weight: 'advice' }, { id: 'twin', q: 'qTwin', weight: 'research' }
+  { id: 'place', q: 'qPlace', weight: 'little' }, { id: 'words', q: 'qWords', weight: 'advice' }, { id: 'twin', q: 'qTwin', weight: 'research' },
+  // These two look at the picture, so they join only when the file is a video.
+  { id: 'lips', q: 'qLips', weight: 'points', video: true }, { id: 'sun', q: 'qSun', weight: 'asks', video: true }
 ];
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

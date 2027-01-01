@@ -12,12 +12,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/ReadexPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="dist/style.css?v=f50c2eb9">
+<link rel="stylesheet" href="dist/style.css?v=cf69f665">
 </head>
 <body>
 <a class="skip" href="#main" data-t="skip">تخطَّ إلى الفحص</a>
 <header>
-  <a href="#main" class="brand" data-l="home" aria-label="رمسة، الصفحة الرئيسية"><img src="assets/logo-motion-dark.svg?v=f50c2eb9" alt="" width="114" height="76"></a>
+  <a href="#main" class="brand" data-l="home" aria-label="رمسة، الصفحة الرئيسية"><img src="assets/logo-motion-dark.svg?v=cf69f665" alt="" width="114" height="76"></a>
   <nav><a href="#council" data-t="navCouncil">المجلس</a><a href="#report" data-t="navReport">أرقام الإبلاغ</a><a href="#limits" data-t="navLimits">الدقة</a></nav>
   <div class="tools"><button id="lang" lang="en" data-t="lang" data-l="langLabel">English</button><button id="ease" aria-haspopup="dialog" data-l="accessFull"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.2"/><path d="M4 8.2l6 1.3v4L7.6 21M20 8.2l-6 1.3v4L16.400 21M10 13.500h4"/></svg><span data-t="access">الوصول</span></button></div>
 </header>
@@ -37,7 +37,7 @@
         <p id="status" role="status" aria-live="polite">التسجيل لا يغادر جهازك.</p>
       </div>
       <div class="scene" id="scene">
-        <img class="father" id="father" src="assets/father.webp?v=f50c2eb9" alt="" width="1060" height="708" fetchpriority="high">
+        <img class="father" id="father" src="assets/father.webp?v=cf69f665" alt="" width="1060" height="708" fetchpriority="high">
         <div class="ctl"><button id="hear" data-t="sHear">شغّل المشهد بالصوت</button><button id="replay" data-t="sAgain">أعد المشهد</button><small data-t="sNote">مشهد تمثيلي بصوت مولَّد</small></div>
         <div class="chat" role="img" data-l="sAria">
           <div class="who"><i aria-hidden="true"></i><div><b data-t="sWho">ابني أحمد</b><small data-t="sNum">رقم غير محفوظ</small></div></div>
@@ -63,7 +63,7 @@
       <h2 data-h="woven">هذا الصوت منسوجًا</h2>
       <p data-t="legend">كل صوت ينسج قطعة لا تتكرر.</p>
       <div class="loom"><canvas id="cloth" role="img"></canvas></div>
-      <audio id="player" controls></audio>
+      <video id="player" controls playsinline></video>
       <ul class="keys"><li class="k1" data-t="kVoice">صوت</li><li class="k2" data-t="kHiss">حروف مهموسة ونَفَس</li><li class="k3" data-t="kQuiet">سكون</li><li class="k4" data-t="kCut">خيوط مقطوعة</li></ul>
       <ul id="moments"></ul>
     </div>
@@ -71,19 +71,29 @@
       <div><h2 data-h="said">أقوال المجلس</h2><div id="said"></div></div>
       <div class="side">
         <h2 data-h="text">ما قيل في الرسالة</h2><p id="text" lang="ar" dir="auto"></p><p class="fine" data-t="textNote"></p>
+        <div id="sunBox" hidden><h2 data-h="sunT">اسأل وكيل الشمس</h2><p data-t="sunP"></p>
+          <p id="sunStep" role="status"></p><canvas id="sunCv" tabindex="0" role="application" data-l="sunL"></canvas>
+          <label><span data-t="sunAt"></span><input type="range" id="sunAt" min="0" max="1" step="0.05" value="0"></label>
+          <label><span data-t="sunWhere"></span><select id="sunPlace"></select></label><label><span data-t="sunWhen"></span><input type="datetime-local" id="sunTime"></label>
+          <div class="row"><button class="btn main" id="sunGo" data-t="sunGo" disabled></button><button class="btn" id="sunClear" data-t="sunClear"></button></div><p id="sunSay" role="status"></p></div>
         <div id="twinBox"><h2 data-h="twinT">اسمع توأم هذا الصوت</h2><p data-t="twinP"></p><div class="row"><button class="btn" id="twinA" data-t="twinA">الأصل</button><button class="btn" id="twinB" data-t="twinB">التوأم</button></div></div>
-        <p class="fine" id="stamp"></p>
+        <div id="sealBox"><canvas id="seal" role="img" data-l="sealL"></canvas><div><h2 data-h="sealT">ختم هذا الملف</h2><b id="sealNo" dir="ltr"></b><p data-t="sealP"></p></div><p class="fine" id="stamp"></p></div>
       </div>
     </div>
   </section>
 
   <section id="theft"><div class="tx"><h2 data-h="theftH">هكذا يُسرق الصوت</h2><p class="lead" data-t="theftP"></p></div>
-    <div class="steal" id="steal" role="img" data-l="theftA"><img src="assets/voice.webp?v=f50c2eb9" alt="" width="500" height="283"><img class="copy" src="assets/copy.webp?v=f50c2eb9" alt="" width="470" height="283"><svg viewBox="0 0 970 283" aria-hidden="true"></svg></div></section>
+    <div class="steal" id="steal" role="img" data-l="theftA"><img src="assets/voice.webp?v=cf69f665" alt="" width="500" height="283"><img class="copy" src="assets/copy.webp?v=cf69f665" alt="" width="470" height="283"><svg viewBox="0 0 970 283" aria-hidden="true"></svg></div></section>
 
-  <section id="council"><h2 data-h="council">كيف يحكم المجلس؟</h2><p class="lead" data-t="councilP"></p><dl id="roles"></dl></section>
+  <section id="council"><h2 data-h="council">كيف يحكم المجلس؟</h2><p class="lead" data-t="councilP"></p><dl id="roles"></dl>
+    <div id="scales"><div class="try"><h2 data-h="scT">جرّب ميزان الحَكَم</h2><p data-t="scP"></p>
+      <label class="slide"><span data-t="scM"></span><input type="range" id="wP" min="0" max="100" value="50"></label>
+      <label><input type="checkbox" id="wDead"><span data-t="scDead"></span></label><label><input type="checkbox" id="wDialect"><span data-t="scDialect"></span></label><label><input type="checkbox" id="wShort"><span data-t="scShort"></span></label><label><input type="checkbox" id="wMoney"><span data-t="scMoney"></span></label></div>
+      <div class="pan"><div id="beam" dir="ltr" aria-hidden="true"><i class="z1"></i><i class="z2"></i><i class="z3"></i><b id="wLow">28</b><b id="wHigh">73</b><em><span id="wAt">50</span></em></div>
+      <div id="wOut" role="status"><h3></h3><p id="wWhy"></p></div><p class="fine" data-t="scN"></p></div></div></section>
 
   <section id="report">
-    <div class="tale"><img src="assets/together.webp?v=f50c2eb9" alt="" width="1672" height="346" loading="lazy"><div><h2 data-h="report">أبلغ قبل أن يتكرر</h2><p class="lead" data-t="reportP"></p></div></div>
+    <div class="tale"><img src="assets/together.webp?v=cf69f665" alt="" width="1672" height="346" loading="lazy"><div><h2 data-h="report">أبلغ قبل أن يتكرر</h2><p class="lead" data-t="reportP"></p></div></div>
     <div class="calls">
     <ul>
       <li><a href="tel:901"><b dir="ltr">901</b><strong data-t="r901">شرطة دبي</strong><span data-t="r901p"></span></a></li>
@@ -91,19 +101,20 @@
       <li><a href="tel:999"><b dir="ltr">999</b><strong data-t="r999">الطوارئ</strong><span data-t="r999p"></span></a></li>
       <li><a href="https://www.dubaipolice.gov.ae/app/services/ecrime" rel="noopener"><b dir="ltr">eCrime</b><strong data-t="rweb">منصة eCrime، شرطة دبي</strong><span data-t="rwebp"></span></a></li>
     </ul>
+    <h3 class="how" data-t="stepsT"></h3><ol id="steps"><li data-t="step1"></li><li data-t="step2"></li><li data-t="step3"></li></ol>
     <p class="fine" data-t="reportN"></p></div>
   </section>
 
   <section id="limits"><h2 data-h="limits">ما نعرفه وما لا نعرفه</h2><div id="numbers"></div>
     <ul class="plain"><li data-t="l1"></li><li data-t="l2"></li><li data-t="l3"></li><li data-t="l4"></li><li data-t="l5"></li></ul></section>
 </main>
-<footer><div class="loom"><canvas id="hem" aria-hidden="true"></canvas></div><div class="end"><img src="assets/logo-dark.svg?v=f50c2eb9" alt="رمسة RAMSA" width="165" height="110"><p class="motto" data-t="motto">ليس كل كلامٍ يُصدَّق</p><p><span data-t="foot">مشروع مستقل لتحدي DeepfakeX، من إعداد معاذ إبراهيم.</span> <a href="https://github.com/xxmoazxx2011-stack/ramsa" data-t="code">الشيفرة على GitHub</a></p></div></footer>
+<footer><div class="loom"><canvas id="hem" aria-hidden="true"></canvas></div><div class="end"><img src="assets/logo-dark.svg?v=cf69f665" alt="رمسة RAMSA" width="165" height="110"><p class="motto" data-t="motto">ليس كل كلامٍ يُصدَّق</p><p><span data-t="foot">مشروع مستقل لتحدي DeepfakeX، من إعداد معاذ إبراهيم.</span> <a href="https://github.com/xxmoazxx2011-stack/ramsa" data-t="code">الشيفرة على GitHub</a></p></div></footer>
 
 <div id="stage" role="dialog" aria-modal="true" data-l="stageL" hidden><canvas id="stageCv" aria-hidden="true"></canvas><p id="stageStatus" role="status" aria-live="polite"></p><div id="stageCard" aria-hidden="true"><h2 id="stName"></h2><p id="stLine"></p></div><button class="btn" id="stSkip" data-t="stSkip">تخطَّ العرض</button><i id="wipe"></i></div>
 
 <dialog id="access" aria-labelledby="accessT"><div class="dh"><h2 id="accessT" data-h="accessFull">تسهيلات الوصول</h2><button class="x" data-l="close" aria-label="إغلاق"><span aria-hidden="true">×</span></button></div><div id="tiles"></div><button class="btn" id="reset" data-t="aReset">إعادة الضبط</button><p class="fine" data-t="aKey"></p></dialog>
 <dialog id="consent" aria-labelledby="consentT"><h2 id="consentT" data-t="consent"></h2><p data-t="consentP"></p><div class="row"><button class="btn main" value="1" data-t="yes"></button><button class="btn" value="0" data-t="no"></button></div></dialog>
-<script type="module" src="dist/app.js?v=f50c2eb9"></script>
+<script type="module" src="dist/app.js?v=cf69f665"></script>
 <noscript>تحتاج «رمسة» إلى تفعيل JavaScript حتى يعمل الفحص داخل جهازك. RAMSA needs JavaScript to run the check on your device.</noscript>
 </body>
 </html>

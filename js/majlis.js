@@ -5,7 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Loom } from './loom.js';
 import { solo } from './robots.js';
 
-const ORDER = ['breath', 'place', 'machine', 'twin', 'dialect', 'words'];
+const ORDER = ['breath', 'place', 'lips', 'sun', 'machine', 'twin', 'dialect', 'words'];
 const TONE = { idle: 0x35507a, work: 0xfff3dc, calm: 0x2fd0c0, alert: 0xff3a55, unsure: 0xffb02e, off: 0x35507a };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const R = 5.3, ring = 2.3;
@@ -60,7 +60,7 @@ export class Majlis {
     this.core = new THREE.PointLight(0xffc27a, 14, 12); this.core.position.y = 2; this.s.add(this.core);
   }
   seat(id, i) {
-    const a = i / 6 * Math.PI * 2 + Math.PI / 6, g = new THREE.Group(); g.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); g.rotation.y = -a + Math.PI / 2; this.s.add(g);
+    const a = i / 8 * Math.PI * 2 + Math.PI / 6, g = new THREE.Group(); g.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); g.rotation.y = -a + Math.PI / 2; this.s.add(g);
     this.cush ??= new THREE.MeshStandardMaterial({ map: band(96, 13, 16), roughness: .95 }); this.velvet ??= new THREE.MeshStandardMaterial({ color: 0x6b0d24, roughness: 1 });
     this.mesh(new THREE.CylinderGeometry(1.02, 1.1, .5, 48), [this.cush, this.velvet, this.velvet], 0, .27, 0, g);
     const mat = this.glow(TONE.idle, .6), halo = this.mesh(new THREE.TorusGeometry(1.24, .045, 10, 72), mat, 0, .05, 0, g); halo.rotation.x = Math.PI / 2;
@@ -124,7 +124,7 @@ export class Majlis {
     { const o = this.seats[this.at], want = o ? (o.state === 'work' ? 17 + Math.sin(t * 6) * 5 : 11) : 0; if (o) this.lamp.position.lerp(V(Math.cos(o.a) * R, 2.7, Math.sin(o.a) * R), k * 2); this.lamp.intensity += (want - this.lamp.intensity) * k; }
     for (const id in this.seats) { const o = this.seats[id], on = o.state === 'work'; o.dash.offset.x -= dt * (on ? 1.6 : .25); o.thread.material.opacity += ((on ? 1 : o.state === 'idle' ? .18 : .6) - o.thread.material.opacity) * k; o.pop *= Math.exp(-dt * 3); const lift = on ? .16 + Math.sin(t * 2.4) * .07 : 0; o.body.position.y += (.54 + lift - o.body.position.y) * k * 2; o.body.scale.setScalar(1 + o.pop * .16 * Math.sin(o.pop * 9)); const gap = Math.hypot(this.cam.position.x - o.g.position.x, this.cam.position.z - o.g.position.z); o.plane.material.opacity = this.at === id ? 1 : Math.max(0, Math.min(1, (gap - (this.at === 'judge' ? 8.2 : 4.6)) / 1.6)); o.plane.visible = o.plane.material.opacity > .02; o.plane.rotation.y = Math.atan2(this.cam.position.x - o.g.position.x, this.cam.position.z - o.g.position.z) - o.g.rotation.y;
       // The agent at work is redrawn every frame, the others take turns.
-      if (this.at === id || this.rota % 12 === o.i * 2 || o.drawn !== o.state) { solo(id, o.cv, t * 1000, o.state); o.tex.needsUpdate = true; o.drawn = o.state; } }
+      if (this.at === id || this.rota % 16 === o.i * 2 || o.drawn !== o.state) { solo(id, o.cv, t * 1000, o.state); o.tex.needsUpdate = true; o.drawn = o.state; } }
     this.rota = (this.rota || 0) + 1;
     this.lamps.forEach((l, i) => { l.rotation.z = Math.sin(t * .8 + i) * .05; }); this.motes.rotation.y = t * .02;
     // Judge

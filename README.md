@@ -8,30 +8,68 @@
 
 *Ramsa* means "talk" in Emirati Arabic, and is also a name for the dialect itself. Not all talk should be believed.
 
-Someone receives a suspicious voice note. RAMSA says whether it is likely fake, **why**, and which seconds to listen to. It also reads what was said, because a real voice can still be running a scam.
+Someone receives a suspicious voice note or video. RAMSA says whether the voice is likely fake, **why**, and which seconds to listen to. It also reads what was said, because a real voice can still be running a scam.
 
-Entry for the **Deepfake Detection & Analysis** track of the DeepfakeX Challenge. This is a first working prototype, built by a student. 📄 [Concept paper (PDF, Arabic)](docs/RAMSA.pdf)
+> **بالعربية:** تفحص «رمسة» الرسالة الصوتية أو الفيديو داخل متصفحك، فتخبرك هل يبدو الصوت مزيفًا، ولماذا، وفي أي ثانية، وماذا تفعل الآن. التسجيل لا يغادر جهازك.
 
-## How it works
+Entry for the **Deepfake Detection & Analysis** track of the DeepfakeX Challenge. A first working prototype, built by a student.
 
-Everything runs inside the browser. The recording is never uploaded. While it is checked, the voice is woven into a band inspired by Al Sadu: red for voice, green for hissing sounds, navy for quiet. Where the council noticed something, the threads are cut, and a tap plays that moment.
+[Live site](https://xxmoazxx2011-stack.github.io/ramsa/) · [Concept paper (PDF, Arabic)](docs/RAMSA.pdf) · [How it decides](#how-the-council-decides) · [Measured results](#measured-results) · [Limits](#limits)
 
-1. **Quality gate.** A short or damaged clip gets a *limited check*. A limited check may warn, but it can never reassure.
-2. **Six agents** examine different sides of the recording:
+![The agents, drawn as one family of robots](docs/img/robots.jpg)
 
-| Agent | What it does | How | Counts in the verdict? |
+## The agents
+
+Everything runs inside the browser. The recording is never uploaded.
+
+| Agent | The question it asks | How | Role in the verdict |
 |---|---|---|---|
-| Machine | Looks for traces of speech generation | Whisper encoder features + a small classifier trained on Arabic real and fake speech | Yes, the main signal |
-| Breath | Pauses, breaths, long speech without a pause | Signal measurements | No. It marks moments to listen to |
-| Place | Digital silence, sudden changes in background sound | Signal measurements | Silence counts a little |
-| Words | Money, codes, urgency, secrecy | Whisper transcript + published word rules | Sets the advice, not the fake/real call |
-| Dialect | Estimates the dialect mix | Transcript word lists | It guides the judge: for a dialect the model was not tested on, stronger evidence is needed. It never counts against the speaker |
-| Twin | Rebuilds the clip synthetically and compares the two | Mel + Griffin-Lim rebuild, then deleted | Never. Research only |
+| **Machine** | Are there traces of generation? | Whisper encoder features + a small classifier trained on Arabic real and fake speech | The main evidence |
+| **Place** | Is the place around the speaker real? | Digital silence, sudden background changes | Total silence adds a little doubt |
+| **Dialect** | How does this person speak? | Word lists on the transcript | Guides the judge: an untested dialect needs stronger evidence. Never counts against the speaker |
+| **Words** | Do they ask for what a scammer asks for? | Whisper transcript + published word rules | Sets the advice, even for a real voice |
+| **Breath** | Where do they pause and breathe? | Signal measurements | Points to moments only |
+| **Twin** | Does it resemble its synthetic copy? | Mel + Griffin-Lim rebuild, then deleted | Research only |
+| **Lips** *(video)* | Does the mouth move with the words? | MediaPipe Face Mesh: mouth opening per frame against loudness | Points to moments only |
+| **Sun** *(video)* | Does the shadow fit the claimed place and time? | Sun position (NOAA method) against a shadow the visitor marks | Answers separately |
 
-3. **Judge.** Fixed rules in [`js/judge.js`](js/judge.js) give *likely fake*, *no signs of forgery found*, or *not enough evidence*. An optional AI judge ([`worker/`](worker)) can explain the evidence through an API. It receives text only, after the visitor agrees, and it can be more careful than the rules but never more certain.
-4. **Report** with the file's SHA-256 fingerprint and one fixed safety line: if you are asked for money or a code, hang up and call a number you already know.
+## How the council decides
+
+It is **not a vote**. Each piece of evidence weighs as much as it proved worth in testing. The rules are fixed and public in [`js/judge.js`](js/judge.js), and the site has interactive scales that run that same code.
+
+```mermaid
+flowchart LR
+  A[Voice note or video] --> Q{Quality gate}
+  Q --> M[Machine: score 0 to 100]
+  Q --> P[Place: total silence adds 6]
+  Q --> D[Dialect: untested raises the bar]
+  Q --> W[Words: scam tactics]
+  M --> J((Judge))
+  P --> J
+  D --> J
+  J --> V[Likely fake / No signs found / Not enough evidence]
+  W --> N[Advice: what to do now]
+  V --> R[Report + the file's seal]
+  N --> R
+```
+
+| Score after adding Place | Usual limits | Gulf or Levantine dialect |
+|---|---|---|
+| Likely fake | above 72.5 | above 82.5 |
+| Not enough evidence | 27.5 to 72.5 | 17.5 to 82.5 |
+| No signs of forgery found | below 27.5 | below 17.5 |
+
+- A short or damaged clip gets a *limited check*. It may warn, but it can never reassure.
+- If the words ask for a code, or for money in a rush, the visitor is warned whatever the voice score says.
+- An optional AI judge ([`worker/`](worker)) can explain the evidence through an API. It receives text only, after the visitor agrees, and can be more careful than the rules but never more certain. It is not switched on in the live site.
 
 ![The council in 3D while a voice is being checked](docs/img/council-3d.jpg)
+
+## The seal and the report
+
+- **A seal for every file.** The file's SHA-256 fingerprint is drawn as a Sadu motif with a short code. The same file always gets the same seal, and a changed file gets a different one. It shows that the file is unchanged. It is not an official stamp.
+- **A PDF report** with the verdict, the marked moments and the seal.
+- **Reporting stays with the person.** The site lists 901, 800 2626, 999 and the [eCrime platform](https://www.dubaipolice.gov.ae/app/services/ecrime), with steps for adding the report. RAMSA sends nothing by itself.
 
 ## Measured results
 
@@ -71,17 +109,32 @@ python3 -m http.server 8000
 
 The first check downloads the speech model (about 200 MB), then the browser keeps it. A recent Chrome or Edge with WebGPU is fastest.
 
+## Repository map
+
+| Path | What is there |
+|---|---|
+| `js/app.js` | The check from start to finish |
+| `js/experts.js`, `js/lips.js`, `js/sun.js` | The agents |
+| `js/judge.js`, `js/scales.js` | The rules, and the interactive scales that use them |
+| `js/seal.js` | The seal drawn from the file's fingerprint |
+| `js/robots.js`, `js/majlis.js`, `js/loom.js` | The robots, the 3D council and the weave |
+| `js/i18n.js` | Every word on the site, in Arabic and English |
+| `worker/` | The optional AI judge |
+
 ## Limits
 
 - It makes mistakes in both directions. Results are guidance, not legal proof.
 - Generators it has not seen, heavy noise and recordings replayed through a speaker will lower its accuracy.
-- Videos are checked through their soundtrack only. The picture is not examined.
+- The Lips agent was tried on seven real talking clips only. Matching mouth movement to loudness was too weak to call a video fake, so it marks just one thing: speech of 0.8 seconds or more with the mouth shut. None of the seven had that, but a voice-over would.
+- The Sun agent assumes an upright object, flat ground and a level camera. "No conflict" does not prove the claimed time.
+- No agent looks for a swapped or generated face.
 - This is an independent student entry, not an official Dubai Police project. Operation by Dubai Police and the eCrime link are proposals.
 
 ## Credits
 
 - [Whisper](https://github.com/openai/whisper) base (MIT), as [`onnx-community/whisper-base`](https://huggingface.co/onnx-community/whisper-base), running on [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0).
 - The classifier was trained and tested on [ArA-DF-2026](https://huggingface.co/datasets/ArabicSpeech/ArA-DF-2026) by ArabicSpeech. No recordings from it are stored or shared here; check its licence before any commercial use.
+- [MediaPipe Face Mesh](https://www.npmjs.com/package/@mediapipe/face_mesh) (Apache-2.0) finds the mouth in videos.
 - Fonts: Readex Pro, Handjet and Aref Ruqaa (SIL OFL), with licences in [`fonts/`](fonts). Headlines are drawn in Thmanyah Sans as outlines. The font file itself is not included, in line with its licence.
 - Illustrations: generated with ChatGPT by Moaz Ibrahim for this project, then cut out and animated in code. They show no real person.
 - The robot agents: drawn and animated in code (`js/robots.js`), from a storyboard that Moaz Ibrahim generated with an image tool.

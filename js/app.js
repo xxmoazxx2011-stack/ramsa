@@ -9,6 +9,10 @@ import { Scene } from './scene.js';
 import { scene as demo } from './robots.js';
 import { Show } from './show.js';
 import { Journey } from './journey.js';
+import { seal, code } from './seal.js';
+import { Scales } from './scales.js';
+import { picture, mouth, lips, seek } from './lips.js';
+import { PLACES, sun } from './sun.js';
 
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)], root = document.documentElement, body = document.body;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -18,12 +22,12 @@ let status = ['privacy'], last = null, url, stopAt = 0, mode = 'rest', progress 
 const say = (...k) => { status = k; $('status').textContent = t(...k); $('stageStatus').textContent = t(...k); };
 
 // The agents hang from the weave like tassels.
-const drop = [14, 30, 42, 42, 30, 14];
+const drop = [10, 24, 36, 44, 44, 36, 24, 10];
 SEATS.forEach((s, i) => {
   const li = el('li'), L = drop[i]; li.id = 'seat-' + s.id;
   li.innerHTML = `<svg viewBox="0 0 44 ${L + 62}" height="${L + 62}" aria-hidden="true"><path d="M22 0V${L}" stroke-width="3"/><path d="M22 ${L}l11 12-11 12-11-12z"/><path d="M22 ${L + 6}l5 6-5 6-5-6z" fill="#02183c" stroke="none"/><path d="M12 ${L + 26}h20" stroke-width="4"/>${[13, 17.5, 22, 26.5, 31].map((x, j) => `<path d="M${x} ${L + 28}v${[26, 31, 33, 30, 27][j]}" stroke-width="2.600"/>`).join('')}</svg>`;
   li.append(el('b'), el('small')); $('seats').append(li);
-  if (i === 2) { const p = el('li', null, 'pearl'); p.id = 'pearl'; p.append(el('i')); $('seats').append(p); }
+  if (i === 3) { const p = el('li', null, 'pearl'); p.id = 'pearl'; p.append(el('i')); $('seats').append(p); }
   const d = el('div', null, s.weight), v = el('canvas'); v.setAttribute('aria-hidden', 'true'); d.append(v, el('dt'), el('dd', null, 'w'), el('dd'), el('dd')); d.id = 'role-' + s.id; $('roles').append(d);
 });
 const seat = (id, state) => { const li = $('seat-' + id); li.className = state || ''; li.lastChild.textContent = state ? t(state) : ''; };
@@ -35,7 +39,7 @@ function paint() {
   $('lang').lang = lang === 'ar' ? 'en' : 'ar'; $('pearl').firstChild.textContent = t('judge'); if (recorder) $('rec').textContent = t('stop');
   for (const s of SEATS) { big($('seat-' + s.id).children[1], t(s.id)); seat(s.id, $('seat-' + s.id).className); const [, a, w, b, c] = $('role-' + s.id).children, K = s.id[0].toUpperCase() + s.id.slice(1); big(a, t(s.id)); w.textContent = t(s.weight); b.textContent = t('a' + K); c.textContent = t('b' + K); }
   $('numbers').replaceChildren(...(TEST ? [[TEST.caught, t('nCaught', TEST.fake)], [TEST.cleared, t('nCleared', TEST.real)], [TEST.wrong, t('nFalse')], [TEST.unsure, t('nUnsure')]].map(([v, x]) => { const d = el('div'); d.append(el('b', Math.round(v * 100) + '%'), el('span', x)); return d; }) : []));
-  scene.words(); say(...status); tiles(); if (last) show(false);
+  scales.weigh(); for (const o of $('sunPlace').options) o.textContent = t('at_' + o.value); scene.words(); say(...status); tiles(); if (last) show(false);
 }
 $('lang').onclick = () => { setLang(lang === 'ar' ? 'en' : 'ar'); keep('lang', lang); speechSynthesis?.cancel(); paint(); };
 
@@ -47,6 +51,7 @@ const still = () => root.classList.contains('a-motion') || matchMedia('(prefers-
 $('loom').onpointermove = e => { const b = $('loom').getBoundingClientRect(); swell.x = (e.clientX - b.left) / b.width; swell.k = 1; };
 const scene = new Scene({ $, t, big, seat, loom, still, seats: SEATS, setMode: m => { mode = m; }, src: SAMPLE });
 const show3d = new Show({ $, t, big, still, questions: Object.fromEntries(SEATS.map(s => [s.id, s.q])) });
+const scales = new Scales({ $, t, big });
 const journey = new Journey({ $, all, still, loom, cloth, active: () => mode === 'scene' ? scene.over : false });
 const demos = SEATS.map(s => ({ id: s.id, cv: $('role-' + s.id).firstChild }));
 function frame(ms) {
@@ -91,6 +96,11 @@ async function check(blob, name) {
     await show3d.open(m, loom.secs);
     const run = async (id, work) => { seat(id, 'work'); show3d.focus(id); show3d.progress(progress); await show3d.beat(950, 450); c[id] = await work(); seat(id, c[id].state); show3d.found(id, c[id]); show3d.progress(progress + .05); await show3d.beat(1250, 0); };
     await run('breath', () => breath(m)); progress = .12; await run('place', () => place(m)); progress = .18;
+    const pic = await picture(blob);
+    if (pic) {
+      say('watching'); await run('lips', async () => { try { const from = Math.max(0, Math.min(.2, pic.duration - 4)); return lips(await mouth(pic, from), x, from); } catch (e) { console.warn(e); return { state: 'off', lean: 0, line: ['lipsFail'], points: [] }; } });
+      await run('sun', async () => ({ state: 'unsure', lean: 0, line: ['sunAsk'], points: [] }));
+    } else for (const id of ['lips', 'sun']) { c[id] = { state: 'off', lean: 0, line: ['needVideo'], points: [] }; seat(id, 'off'); }
     say('preparing'); let ready = false; model.then(() => { ready = true; }, () => { ready = true; }); await sleep(60);
     if (!ready) show3d.wide(); while (!ready) { if (got) { progress = .18 + .3 * got[0] / got[1]; show3d.progress(progress); say('download', Math.round(got[0] / 1e6), Math.round(got[1] / 1e6)); } await sleep(200); } await model;
     progress = .5; say('hearing'); await run('machine', async () => machine(await embed(x)));
@@ -101,7 +111,7 @@ async function check(blob, name) {
     progress = .97; say('weighing'); $('pearl').classList.add('work'); show3d.judge();
     const remote = JUDGE_URL && await consent(), [r] = await Promise.all([decide({ gate: g, council: c, seconds: whole, text }, remote, t, lang), show3d.beat(2300, 900)]);
     progress = 1; await sleep(350); loom.head = -1; mode = 'done'; loom.draw();
-    last = { r, c, g, m, x, text, name, hash: clip.hash, whole, at: new Date() };
+    last = { pic, r, c, g, m, x, text, name, hash: clip.hash, whole, at: new Date() };
     if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('player').src = url;
     say('done'); const torn = marks().filter(p => p.text !== 'pBreath'); await show3d.verdict(r, torn); show(true); await show3d.leave(); journey.tear();
   } catch (e) { console.error(e); show3d.close(); say(e.key || 'eNet'); SEATS.forEach(s => seat(s.id)); mode = 'rest'; loom.head = -1; }
@@ -123,8 +133,9 @@ function show(fresh) {
   $('moments').replaceChildren(...(list.length ? list.map(p => { const li = el('li'), b = el('button'); b.append(el('b', t('listen', clock(p.from), clock(p.to))), el('span', t(p.text)), el('small', t('by', t(p.who)))); b.onclick = () => play(p.from, p.to); li.append(b); return li; }) : [el('li', t('noMarks'))]));
   $('said').replaceChildren(...SEATS.map(s => { const d = el('div'), h = el('div'), n = el('h3'); big(n, t(s.id)); h.append(n, el('em', t(c[s.id].state), c[s.id].state)); d.append(h, el('p', t(...c[s.id].line))); return d; }));
   const hot = caught(text); $('text').replaceChildren(...(text ? text.split(/\s+/).flatMap(w => [hot(w) ? el('mark', w) : w, ' ']) : [t('noText')]));
-  $('twinBox').hidden = !c.twin.copy;
-  $('stamp').textContent = t('stamp', t(name), clock(whole), at.toLocaleString(lang === 'ar' ? 'ar-AE' : 'en-AE', { dateStyle: 'medium', timeStyle: 'short' }), hash);
+  $('twinBox').hidden = !c.twin.copy; $('player').classList.toggle('pic', !!last.pic); $('sunBox').hidden = !last.pic; if (fresh && last.pic) sunStart();
+  seal($('seal'), hash); $('sealNo').textContent = code(hash); $('stamp').textContent = t('stamp', t(name), clock(whole), at.toLocaleString(lang === 'ar' ? 'ar-AE' : 'en-AE', { dateStyle: 'medium', timeStyle: 'short' }), hash);
+  if (last.pic) { const q = c.sun; $('sunSay').className = q.state; $('sunSay').textContent = q.up == null ? '' : t(...q.line); sunDraw(); }
   cloth.rip = fresh && !still() ? 0 : 1; spread(); journey.route();
   if (fresh) { $('box').classList.add('reveal'); $('result').focus({ preventScroll: true }); $('result').scrollIntoView({ behavior: 'instant' }); if (kept('aSpeak') === '1') read(); }
 }
@@ -132,6 +143,25 @@ $('cloth').onclick = e => { if (!last) return; const b = $('cloth').getBoundingC
 $('player').ontimeupdate = () => { if (stopAt && $('player').currentTime >= stopAt) { $('player').pause(); stopAt = 0; } };
 $('player').onseeked = () => { if (last) { cloth.head = $('player').currentTime / cloth.secs * cloth.n; cloth.draw(); } };
 $('player').onended = () => { cloth.head = -1; cloth.draw(); };
+
+// The Sun agent needs three marks on one frame, and the place and time the video claims.
+const SUNKEYS = ['sunTop', 'sunFoot', 'sunTip']; let spots = [], aim = { x: .5, y: .5 };
+$('sunPlace').replaceChildren(...Object.keys(PLACES).map(k => { const o = el('option'); o.value = k; return o; }));
+function sunDraw() {
+  const cv = $('sunCv'), v = last?.pic; if (!v) return; cv.width = Math.min(960, v.videoWidth); cv.height = Math.round(cv.width * v.videoHeight / v.videoWidth); const g = cv.getContext('2d'), q = cv.width / 480; g.drawImage(v, 0, 0, cv.width, cv.height); g.lineWidth = 4 * q; g.lineCap = 'round';
+  const P = spots.map(s => [s.x * cv.width, s.y * cv.height]); for (const [a, b, c] of [[0, 1, '#fff3dc'], [1, 2, '#ff3b57']]) if (P[b]) { g.strokeStyle = c; g.beginPath(); g.moveTo(...P[a]); g.lineTo(...P[b]); g.stroke(); }
+  P.forEach(([x, y], i) => { g.fillStyle = ['#2fd0c0', '#ffb02e', '#ff3b57'][i]; g.strokeStyle = '#02183c'; g.lineWidth = 2 * q; g.beginPath(); g.moveTo(x, y - 9 * q); g.lineTo(x + 8 * q, y); g.lineTo(x, y + 9 * q); g.lineTo(x - 8 * q, y); g.closePath(); g.fill(); g.stroke(); });
+  if (document.activeElement === cv && spots.length < 3) { const x = aim.x * cv.width, y = aim.y * cv.height; g.strokeStyle = '#2fd0c0'; g.lineWidth = 2 * q; g.beginPath(); g.moveTo(x - 14 * q, y); g.lineTo(x + 14 * q, y); g.moveTo(x, y - 14 * q); g.lineTo(x, y + 14 * q); g.stroke(); }
+  $('sunStep').textContent = t(SUNKEYS[spots.length] || 'sunReady'); $('sunGo').disabled = spots.length < 3 || !$('sunTime').value;
+}
+function sunStart() { spots = []; $('sunSay').textContent = ''; $('sunSay').className = ''; $('sunAt').max = Math.max(.1, last.pic.duration - .1); $('sunAt').value = 0; seek(last.pic, 0).then(sunDraw, sunDraw); }
+const mark = p => { if (spots.length < 3) { spots.push(p); sunDraw(); } };
+$('sunCv').onclick = e => { const b = $('sunCv').getBoundingClientRect(); mark({ x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height }); };
+$('sunCv').onfocus = $('sunCv').onblur = sunDraw; $('sunTime').oninput = sunDraw;
+$('sunCv').onkeydown = e => { const d = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[e.key]; if (d) { e.preventDefault(); aim = { x: Math.max(0, Math.min(1, aim.x + d[0])), y: Math.max(0, Math.min(1, aim.y + d[1])) }; sunDraw(); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mark({ ...aim }); } };
+$('sunAt').oninput = () => { spots = []; seek(last.pic, +$('sunAt').value).then(sunDraw, () => {}); };
+$('sunClear').onclick = () => { spots = []; sunDraw(); };
+$('sunGo').onclick = () => { const v = last.pic, r = last.c.sun = sun({ place: $('sunPlace').value, local: $('sunTime').value, marks: spots.map(s => ({ x: s.x * v.videoWidth, y: s.y * v.videoHeight })) }); seat('sun', r.state); show(false); };
 let ear; const hear = a => { ear?.close(); $('player').pause(); ear = new AudioContext(); let top = 0; for (const v of a) top = Math.max(top, Math.abs(v)); const b = ear.createBuffer(1, a.length, 16000); b.copyToChannel(Float32Array.from(a, v => v / (top || 1) * .8), 0); const s = ear.createBufferSource(); s.buffer = b; s.connect(ear.destination); s.start(); };
 $('twinA').onclick = () => hear(last.x.slice(0, 64000)); $('twinB').onclick = () => hear(last.c.twin.copy);
 

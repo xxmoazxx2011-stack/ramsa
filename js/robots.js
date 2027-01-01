@@ -88,6 +88,21 @@ const POSE = {
     for (const [x, w, on] of knots) { g.save(); g.globalAlpha = ease((x - hot + 26) / 26); g.translate(x, y); g.strokeStyle = mix(0, 1, on) > .5 ? C.hot : C.saffron; g.lineWidth = 5; g.shadowColor = g.strokeStyle; g.shadowBlur = 14; g.beginPath(); for (let a = 0; a <= 6.4; a += .2) { const X = sin(a) * 17, Y = sin(a * 2) * 10; a ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); g.shadowBlur = 0; const s = .6 + .4 * on; g.scale(s, s); g.beginPath(); g.roundRect(-38, -60, 76, 34, 8); g.fillStyle = C.madder; g.fill(); write(g, w, 0, -42, 19, '#fff'); g.restore(); }
     robot(g, { x: -74, y: 42, t, seed: 5, face: .75, tilt: .04, look: .4, eye: alarm > .5 ? C.hot : C.mint, l: { x: -66, y: 118, hand: 'rest', turn: PI }, r: { x: 104, y: 2 + sin(t / 210) * 2.5, hand: 'point', turn: 1.0, bend: 1 }, front: ['r'] });
   },
+  lips(g, E, t) {
+    const k = t / 5400 % 1, shut = k > .55 && k < .86, v = abs(sin(t / 95) * sin(t / 310 + 1)), o = shut ? .5 : 2 + v * 15, x = 88, y = -22, c = shut ? C.hot : C.saffron;
+    g.fillStyle = C.ink; g.beginPath(); g.roundRect(x - 68, y - 76, 136, 152, 12); g.fill(); g.strokeStyle = c; g.lineWidth = 4.5; g.stroke();
+    g.fillStyle = shut ? C.hot : C.madder; g.beginPath(); g.moveTo(x - 42, y - 20); g.quadraticCurveTo(x - 18, y - 40 - o * .5, x, y - 31 - o * .5); g.quadraticCurveTo(x + 18, y - 40 - o * .5, x + 42, y - 20); g.quadraticCurveTo(x, y + 6 + o, x - 42, y - 20); g.fill(); g.fillStyle = C.ink; g.beginPath(); g.ellipse(x, y - 19, 30, o * .72, 0, 0, 7); g.fill(); if (o > 7) { g.fillStyle = C.bone; g.beginPath(); g.ellipse(x, y - 19 - o * .45, 19, o * .2, 0, 0, 7); g.fill(); }
+    for (let i = 0; i < 17; i++) { const h = 4 + 22 * abs(sin((t / 95) + i * .8) * sin(t / 310 + i * .35)); g.fillStyle = shut ? C.hot : C.mint; g.fillRect(x - 54 + i * 6.5, y + 46 - h / 2, 4, h); }
+    line(g, run(-E - 9, -120, q => 8 + sin(q / 17 + t / 150) * 4), C.bone);
+    robot(g, { x: -84, y: 42, t, seed: 6, face: .8, look: .5, nod: .05, tilt: .05, eye: shut ? C.hot : C.mint, l: { x: -66, y: 118, hand: 'rest', turn: PI }, r: { x: 98, y: 48, hand: 'open', turn: .5, bend: 1 }, front: ['r'] });
+  },
+  sun(g, E, t) {
+    const k = t / 7600 % 1, fake = k > .62, q = fake ? .8 : .12 + k * 1.1, a = PI * (1 - q), sx = cos(a) * min(E - 30, 165), sy = 92 - sin(a) * 200, px = 92, gy = 108, L = fake ? 74 : max(-96, min(96, -(sx - px) / max(40, gy - sy) * 92)), c = fake ? C.hot : C.saffron;
+    g.fillStyle = '#0a2a5a'; g.fillRect(-E - 9, gy, E * 2 + 18, 60); g.strokeStyle = C.saffron; g.globalAlpha = .3; g.setLineDash([3, 9]); g.lineWidth = 3; g.beginPath(); g.ellipse(0, 92, min(E - 30, 165), 200, 0, PI, 0); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    g.save(); g.translate(sx, sy); g.rotate(t / 2600); g.fillStyle = C.saffron; g.shadowColor = C.saffron; g.shadowBlur = 24; for (let i = 0; i < 8; i++) { g.rotate(PI / 4); g.beginPath(); g.moveTo(-5, -23); g.lineTo(0, -34); g.lineTo(5, -23); g.fill(); } g.beginPath(); g.arc(0, 0, 18, 0, 7); g.fill(); g.restore();
+    line(g, [[px, gy + 2], [px + L, gy + 14]], fake ? C.hot : '#7f97b8', 9, fake ? 14 : 0); line(g, [[px, gy], [px, gy - 92]], C.bone, 7, 4); g.fillStyle = C.madder; g.beginPath(); g.moveTo(px, gy - 94); g.lineTo(px + 34 + sin(t / 260) * 3, gy - 82); g.lineTo(px, gy - 68); g.fill();
+    robot(g, { x: -70, y: 42, t, seed: 7, face: fake ? .8 : max(-.9, min(.9, (sx + 70) / 110)), nod: fake ? .6 : -.5, look: .4, eye: fake ? C.hot : C.mint, l: { x: -66, y: 118, hand: 'rest', turn: PI }, r: fake ? { x: 106, y: 52, hand: 'point', turn: 1.9 } : { x: 74, y: -44 + sin(t / 600) * 2, hand: 'open', turn: -.5, bend: 1 }, front: ['r'] });
+  },
   twin(g, E, t) {
     const near = ease(sin(t / 1400) * .8 + .5), d = min(E - 66, 128), v = (i, c) => 5 + 15 * abs(sin(i * .9) * sin(i * .31 + 1)) * (c ? .72 + .28 * sin(i * 2.1) : 1);
     const wave = (x, c, k) => { for (let i = 0; i < 17; i++) { const a = v(i + floor(t / 160), k); g.fillStyle = k && abs(a - v(i + floor(t / 160))) > 4 ? C.hot : c; g.beginPath(); g.roundRect(x - a, -62 + i * 11, a * 2, 6, 3); g.fill(); } };
@@ -108,6 +123,8 @@ const SOLO = {
   breath: t => ({ open: 0, nod: .5, breath: sin(t / 800), l: { x: -66, y: 112, hand: 'rest', turn: PI }, r: { x: 21, y: 62, hand: 'rest', turn: -1.05, bend: -1 }, front: ['r'] }),
   machine: t => ({ face: .5, nod: .4, big: 1.16, l: { x: -66, y: 112, hand: 'rest', turn: PI }, r: { x: 104, y: 4 + sin(t / 500) * 6, hand: 'pinch', turn: .15, hold: (g, x, y) => { g.strokeStyle = C.saffron; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x, y - 34); g.stroke(); g.fillStyle = 'rgba(47,208,192,.35)'; g.beginPath(); g.arc(x, y - 56, 23, 0, 7); g.fill(); g.stroke(); } }, front: ['r'] }),
   place: t => ({ face: sin(t / 700) * .8, look: sin(t / 700), l: { x: -116, y: 0 + sin(t / 500) * 5, turn: -.75, bend: -1 }, r: { x: 116, y: 0 + sin(t / 500) * 5, turn: .75, bend: -1 }, back: ['l', 'r'] }),
+  lips: t => ({ face: .3, l: { x: -66, y: 112, hand: 'rest', turn: PI }, r: { x: 36, y: 4 + sin(t / 260) * 3, hand: 'point', turn: -.35, bend: 1 }, front: ['r'] }),
+  sun: t => ({ face: .4, nod: -.5, look: .3, l: { x: -66, y: 112, hand: 'rest', turn: PI }, r: { x: 74, y: -46 + sin(t / 500) * 3, hand: 'open', turn: -.5, bend: 1 }, front: ['r'] }),
   words: t => ({ face: .6, look: .4, l: { x: -66, y: 112, hand: 'rest', turn: PI }, r: { x: 104, y: 2 + sin(t / 200) * 4, hand: 'point', turn: .9 }, front: ['r'] })
 };
 const ASLEEP = { open: 0, nod: .6, tilt: .07, l: { x: -66, y: 112, hand: 'rest', turn: PI }, r: { x: 66, y: 112, hand: 'rest', turn: PI } };
