@@ -1,5 +1,6 @@
 import { SEATS, gate, prepare, breath, place, machine, twinTest, dialect, words, caught, clock } from './experts.js';
 import { decide } from './judge.js';
+import { Forward, shared, install } from './forward.js';
 import { load, embed, transcribe, decode } from './engine.js';
 import { JUDGE_URL, MAX_SECONDS, SAMPLE } from './config.js';
 import { TEST } from './probe.js';
@@ -53,12 +54,13 @@ const scene = new Scene({ $, t, big, seat, loom, still, seats: SEATS, setMode: m
 const show3d = new Show({ $, t, big, still, questions: Object.fromEntries(SEATS.map(s => [s.id, s.q])) });
 const scales = new Scales({ $, t, big });
 const journey = new Journey({ $, all, still, loom, cloth, active: () => mode === 'scene' ? scene.over : false });
+const forward = new Forward({ $, still });
 const demos = SEATS.map(s => ({ id: s.id, cv: $('role-' + s.id).firstChild }));
 function frame(ms) {
   requestAnimationFrame(frame);
   if (ms - tick < 33) return; tick = ms;
   if (mode === 'scene') scene.step(ms);
-  journey.step(ms);
+  journey.step(ms); forward.step(ms);
   for (const d of demos) { const r = d.cv.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.width && (!still() || !d.once)) { demo(d.id, d.cv, still() ? 2600 : ms); d.once = true; } }
   const b = $('loom').getBoundingClientRect();
   if (b.bottom > 0 && b.top < innerHeight) {
@@ -212,7 +214,7 @@ $('reset').onclick = () => Object.keys(ICON).forEach(k => set(k, 0));
 addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyA') { e.preventDefault(); openAccess(); } });
 
 for (const k in ICON) set(k, +kept(k) || 0, true);
-setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame); addEventListener('load', () => journey.route());
+setLang(kept('lang') || 'ar'); paint(); resize(); requestAnimationFrame(frame); install($('install')); shared(check); addEventListener('load', () => journey.route());
 scene.prepare();
 (() => new IntersectionObserver((list, me) => { if (list.some(e => e.isIntersecting) && mode === 'rest') { me.disconnect(); scene.start(); } }, { threshold: .25 }).observe($('scene')))();
 

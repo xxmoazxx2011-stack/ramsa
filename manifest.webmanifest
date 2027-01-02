@@ -1,0 +1,14 @@
+{
+  "id": "/ramsa/",
+  "name": "رمسة | RAMSA",
+  "short_name": "رمسة",
+  "description": "تفحص الرسالة الصوتية قبل أن تحوّل المال.",
+  "lang": "ar", "dir": "rtl",
+  "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#02183c", "theme_color": "#02183c",
+  "icons": [{ "src": "assets/icon.png", "sizes": "512x512", "type": "image/png" }],
+  "share_target": {
+    "action": "share", "method": "POST", "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "clip", "accept": ["audio/*", "video/*", ".opus", ".ogg", ".m4a", ".mp3", ".wav", ".aac", ".mp4"] }] }
+  }
+}

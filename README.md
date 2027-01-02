@@ -65,6 +65,13 @@ flowchart LR
 
 ![The council in 3D while a voice is being checked](docs/img/council-3d.jpg)
 
+## Forward it, before you send the money
+
+People receive these voice notes on WhatsApp, so that is where the answer should be.
+
+- **Proposed service:** one saved number, "RAMSA". A person forwards the voice note, and the reply says what to do and why. The chat on the site is a staged concept and the number is not active. Such a service would check the audio on a server and delete it afterwards.
+- **Works today on Android:** add the site to the phone from Chrome, then share a voice note to RAMSA. The check runs inside the phone (`manifest.webmanifest`, `sw.js`, `js/forward.js`).
+
 ## The seal and the report
 
 - **A seal for every file.** The file's SHA-256 fingerprint is drawn as a Sadu motif with a short code. The same file always gets the same seal, and a changed file gets a different one. It shows that the file is unchanged. It is not an official stamp.
