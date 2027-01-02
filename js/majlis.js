@@ -112,7 +112,7 @@ export class Majlis {
   frame(dt) {
     const t = this.time += dt, k = 1 - Math.exp(-dt * 2.7), far = this.tall ? 1.42 : 1;
     // Camera
-    if (this.at && this.seats[this.at]) { const a = this.seats[this.at].a + .3 + Math.sin(t * .4) * .05, r = this.tall ? 11.4 : 10.1; this.to.eye.set(Math.cos(a) * r, 2.9, Math.sin(a) * r); const s = this.seats[this.at].a, side = this.tall ? 0 : 1.25 * this.side; this.to.look.set(Math.cos(s) * R * .9 + Math.sin(a) * side, this.tall ? .35 : 1.05, Math.sin(s) * R * .9 - Math.cos(a) * side); }
+    if (this.at && this.seats[this.at]) { const a = this.seats[this.at].a + .3 + Math.sin(t * .4) * .05, r = this.tall ? 11.8 : 11.3; this.to.eye.set(Math.cos(a) * r, 3.1, Math.sin(a) * r); const s = this.seats[this.at].a, side = this.tall ? 0 : 1.25 * this.side; this.to.look.set(Math.cos(s) * R * .9 + Math.sin(a) * side, this.tall ? .6 : 1.5, Math.sin(s) * R * .9 - Math.cos(a) * side); }
     else if (this.at === 'judge') { const a = t * .12; this.to.eye.set(Math.cos(a) * 12.2 * far, 4.4, Math.sin(a) * 12.2 * far); this.to.look.set(0, this.tall ? 1.7 : 2.45, 0); }
     else { const a = t * .16 + .4; this.to.eye.set(Math.cos(a) * 12.4 * far, 5.6, Math.sin(a) * 12.4 * far); this.to.look.set(0, this.tall ? .4 : 1.2, 0); }
     this.eye.lerp(this.to.eye, k); const er = Math.hypot(this.eye.x, this.eye.z), min = 8.6; if (er < min) { this.eye.x *= min / er; this.eye.z *= min / er; }

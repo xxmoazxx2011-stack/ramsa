@@ -133,3 +133,13 @@ export function solo(id, cv, t, state) {
   if (id === 'twin') { for (const s of [-1, 1]) robot(g, { x: s * 76, y: -124, s: .7, t, seed: s + 3, eye: c, sash: s > 0 ? '#0b6b67' : C.madder, ...(awake ? { face: -s * .8, look: -s * .6, l: s > 0 ? { x: -86, y: -6 + sin(busy / 260) * 8, hand: 'open', turn: -.3 } : ASLEEP.l, r: s < 0 ? { x: 86, y: -6 + sin(busy / 260) * 8, hand: 'open', turn: .3 } : ASLEEP.r, front: [s > 0 ? 'l' : 'r'] } : ASLEEP) }); return; }
   robot(g, { x: id === 'machine' || id === 'words' ? -18 : 0, y: -168, t, seed, eye: c, ...(awake ? SOLO[id](busy) : ASLEEP), ...(awake && id === 'breath' && state !== 'work' ? { open: undefined } : {}) });
 }
+
+// The opening picture: one robot listens to the message and two more look on. k goes from 0 (listening) to 1 (alarmed).
+export function listener(cv, t, k) {
+  const d = min(2, globalThis.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return; if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+  const g = cv.getContext('2d'), q = H / 420, e = ease(k), c = e > .5 ? C.hot : C.mint, shake = e * sin(t / 45) * 1.2, m = (a, b) => mix(a, b, e); g.setTransform(d * q, 0, 0, d * q, 0, 0); g.clearRect(0, 0, W / q, 420);
+  for (let i = 0; i < 3; i++) { const r = (t / 2600 + i / 3) % 1; g.strokeStyle = c; g.globalAlpha = (1 - r) * .3; g.lineWidth = 2.5; g.beginPath(); g.arc(276, 176, 34 + r * 150, 0, 7); g.stroke(); } g.globalAlpha = 1;
+  robot(g, { x: 62, y: 300, s: .66, t, seed: 4, face: .8, look: .7, nod: .1 - e * .3, eye: c, sash: '#0b6b67', l: { x: -66, y: 118, hand: 'rest', turn: PI }, r: { x: m(66, 74), y: m(118, -20), hand: e > .4 ? 'open' : 'rest', turn: m(PI, .3), bend: 1 }, front: ['r'] });
+  if (innerWidth <= 1150) robot(g, { x: 368, y: 322, s: .6, t, seed: 6, face: -.5, look: -.5, eye: c, sash: '#b87400', l: { x: -66, y: 118, hand: 'rest', turn: PI }, r: { x: 66, y: 118, hand: 'rest', turn: PI } });
+  robot(g, { x: 196 + shake, y: 232, s: 1.3, t, seed: 1, face: m(.55, .8), look: m(.1, .5), nod: m(.1, -.05), tilt: m(.09 + sin(t / 1100) * .03, -.04), big: m(1, 1.12), eye: c, l: { x: m(-66, -58), y: m(118, 60), hand: 'rest', turn: m(PI, 1.2), bend: 1 }, r: { x: m(74, 106), y: m(-32, 20) + sin(t / 260) * 1.5, hand: 'open', turn: m(-.28, .55), bend: m(1, 1) }, front: ['r'] });
+}

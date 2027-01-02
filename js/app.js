@@ -36,7 +36,7 @@ const seat = (id, state) => { const li = $('seat-' + id); li.className = state |
 function paint() {
   root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
   all('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); all('[data-l]').forEach(e => e.setAttribute('aria-label', t(e.dataset.l))); all('[data-h]').forEach(e => big(e, t(e.dataset.h)));
-  $('lang').lang = lang === 'ar' ? 'en' : 'ar'; $('pearl').firstChild.textContent = t('judge'); if (recorder) $('rec').textContent = t('stop');
+  { const y = new Date().getFullYear(); $('copy').textContent = t('copy', y > 2027 ? `2027–${y}` : 2027); } $('lang').lang = lang === 'ar' ? 'en' : 'ar'; $('pearl').firstChild.textContent = t('judge'); if (recorder) $('rec').textContent = t('stop');
   for (const s of SEATS) { big($('seat-' + s.id).children[1], t(s.id)); seat(s.id, $('seat-' + s.id).className); const [, a, w, b, c] = $('role-' + s.id).children, K = s.id[0].toUpperCase() + s.id.slice(1); big(a, t(s.id)); w.textContent = t(s.weight); b.textContent = t('a' + K); c.textContent = t('b' + K); }
   $('numbers').replaceChildren(...(TEST ? [[TEST.caught, t('nCaught', TEST.fake)], [TEST.cleared, t('nCleared', TEST.real)], [TEST.wrong, t('nFalse')], [TEST.unsure, t('nUnsure')]].map(([v, x]) => { const d = el('div'); d.append(el('b', Math.round(v * 100) + '%'), el('span', x)); return d; }) : []));
   scales.weigh(); for (const o of $('sunPlace').options) o.textContent = t('at_' + o.value); scene.words(); say(...status); tiles(); if (last) show(false);

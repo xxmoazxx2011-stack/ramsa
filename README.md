@@ -4,7 +4,7 @@
 
 ### [▶ Open the live site | افتح الموقع](https://xxmoazxx2011-stack.github.io/ramsa/)
 
-![The opening scene: a message in a son's voice is woven and its warning signs are caught](docs/img/opening.jpg)
+![The opening scene: a robot agent hears a message in a son's voice and raises the alarm as the scam words arrive](docs/img/opening.jpg)
 
 *Ramsa* means "talk" in Emirati Arabic, and is also a name for the dialect itself. Not all talk should be believed.
 
@@ -150,3 +150,9 @@ The first check downloads the speech model (about 200 MB), then the browser keep
 «رمسة» نموذج أولي يفحص الرسائل الصوتية العربية داخل جهازك، من دون رفع التسجيل. يوضح هل الصوت مزيف على الأرجح، ولماذا، وفي أي ثانية، ثم يخبرك ماذا تفعل. قد يخطئ في الاتجاهين، ونتيجته إرشادية وليست دليلًا قضائيًا. التفاصيل في [ملف PDF](docs/RAMSA.pdf).
 
 </div>
+
+---
+
+© 2027 Moaz Ibrahim. All rights reserved.
+
+<div dir="rtl">© 2027 معاذ إبراهيم. جميع الحقوق محفوظة.</div>
