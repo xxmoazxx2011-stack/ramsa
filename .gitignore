@@ -9,3 +9,5 @@
 __pycache__/
 !assets/example-fake.mp3
 node_modules/
+bot/.env
+bot/node_modules

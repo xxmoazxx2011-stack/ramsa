@@ -69,7 +69,8 @@ flowchart LR
 
 People receive these voice notes on WhatsApp, so that is where the answer should be.
 
-- **Proposed service:** one saved number, "RAMSA". A person forwards the voice note, and the reply says what to do and why. The chat on the site is a staged concept and the number is not active. Such a service would check the audio on a server and delete it afterwards.
+- **Proposed service:** one saved number, "RAMSA". A person forwards the voice note, and the reply says what to do and why. The chat on the site is a staged concept and no number is open to the public. Such a service would check the audio on a server and delete it afterwards. [WhatsApp policy](https://whatsappbusiness.com/policy/) does not let law enforcement agencies use the business platform, so a non-police body would have to run it, while reports still go to the police.
+- **Test program:** [`bot/`](bot/) answers voice notes sent to a Meta test number, with the same agents and judge as the site. Run `npm install` and `npm start` inside it, or `start-windows.bat`. It keeps no recordings, rejects messages Meta did not sign, and stores its keys only in a local `bot/.env`. `npm test` runs it against a pretend Meta server.
 - **Works today on Android:** add the site to the phone from Chrome, then share a voice note to RAMSA. The check runs inside the phone (`manifest.webmanifest`, `sw.js`, `js/forward.js`).
 
 ## The seal and the report

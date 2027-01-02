@@ -1,0 +1,10 @@
+{
+  "name": "ramsa-whatsapp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Answers voice notes forwarded to the RAMSA test number on WhatsApp.",
+  "scripts": { "start": "node start.mjs", "test": "node test.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "@huggingface/transformers": "3.7.5", "cloudflared": "^0.7.1", "ffmpeg-static": "^5.2.0" }
+}

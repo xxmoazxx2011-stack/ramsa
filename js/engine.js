@@ -2,15 +2,17 @@
 import { LIBRARY, MODEL } from './config.js';
 let T, model, proc, ready;
 
-export function load(onProgress) {
+// The page loads the library from its address. The WhatsApp program passes its own copy and device.
+export function load(onProgress = () => {}, own = null) {
   return ready ??= (async () => {
-    T = await import(LIBRARY);
+    T = own?.library ?? await import(LIBRARY);
     let gpu = false;
     try { gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { /* no GPU */ }
     const files = {};
     const progress_callback = e => { if (e.status === 'progress' && e.total > 1e6) { files[e.file] = [e.loaded, e.total]; const v = Object.values(files); onProgress(v.reduce((s, f) => s + f[0], 0), v.reduce((s, f) => s + f[1], 0)); } };
     const open = (device, decoder) => T.WhisperForConditionalGeneration.from_pretrained(MODEL, { device, dtype: { encoder_model: 'fp32', decoder_model_merged: decoder }, progress_callback });
     proc = await T.AutoProcessor.from_pretrained(MODEL);
+    if (own) { model = await open(own.device, 'q8'); return; }
     try { model = gpu ? await open('webgpu', 'q4') : await open('wasm', 'q8'); }
     catch (e) { if (!gpu) throw e; model = await open('wasm', 'q8'); }
   })().catch(e => { ready = null; throw e; });

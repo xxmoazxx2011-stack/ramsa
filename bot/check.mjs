@@ -1,0 +1,38 @@
+// Runs one recording through the same agents and the same judge as the website.
+import * as library from '@huggingface/transformers';
+import ffmpeg from 'ffmpeg-static';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { writeFile, rm } from 'node:fs/promises';
+import { load, embed, transcribe } from '../js/engine.js';
+import * as agents from '../js/experts.js';
+import { rules } from '../js/judge.js';
+
+const LONGEST = 90; // seconds
+
+export const wake = () => load(() => {}, { library, device: 'cpu' });
+
+async function decode(bytes) {
+  const file = join(tmpdir(), `ramsa-${randomUUID()}`);
+  try {
+    await writeFile(file, bytes, { mode: 0o600 });
+    const parts = [], p = spawn(ffmpeg, ['-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', '16000', '-t', String(LONGEST), '-f', 'f32le', '-'], { windowsHide: true });
+    p.stdout.on('data', d => parts.push(d)); p.stderr.resume();
+    const code = await new Promise((ok, no) => { p.on('close', ok); p.on('error', no); });
+    const b = Buffer.concat(parts); if (code || b.length < 4) throw new Error('unreadable');
+    return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length - b.length % 4));
+  } finally { await rm(file, { force: true }); } // the recording is never kept
+}
+
+export async function check(bytes) {
+  await wake();
+  const x = await decode(bytes); if (x.length < 16000) return { short: true };
+  const m = agents.prepare(x), gate = agents.gate(m);
+  const machine = agents.machine(await embed(x)), { text, tongue } = await transcribe(x);
+  const council = { machine, place: agents.place(m), breath: agents.breath(m), dialect: agents.dialect(text, tongue), words: agents.words(text, tongue) };
+  return { ...rules({ gate, council }), signs: council.words.signs, tongue, limited: gate.limited, seconds: x.length / 16000 };
+}
+
+export const readText = text => { const tongue = /[\u0621-\u064A]/.test(text) ? 'ar' : 'en'; return { ...agents.words(text, tongue), tongue }; };
