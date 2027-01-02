@@ -39,6 +39,7 @@ for (;;) {
 // A new number exists in Meta's system before it is switched on in WhatsApp. Registering it is the last step, and it needs a PIN of our choice.
 const state = async () => (await graph(`${env.PHONE_ID}?fields=status`, env.TOKEN)).data.status;
 let status = await state();
+if (status === 'BANNED') { console.log('Meta has blocked this WhatsApp account, so the number cannot receive messages.\nAsk for a review in Meta Business Support: https://business.facebook.com/business-support-home\nUntil then, use start-telegram.bat.'); process.exit(1); }
 if (status !== 'CONNECTED') {
   console.log(`The number is not active on WhatsApp yet (${status ?? 'no status'}). Activating it...`);
   env.PIN ||= String(randomInt(100000, 1000000)); save();
