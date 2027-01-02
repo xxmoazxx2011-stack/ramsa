@@ -1,7 +1,8 @@
 // RAMSA on Telegram: forward a voice note to the bot and it answers. It asks Telegram for new messages, so it needs no public address.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createInterface } from 'node:readline';
-import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import ffmpeg from 'ffmpeg-static';
 import { wake, check, readText } from './check.mjs';
@@ -10,7 +11,37 @@ import { forVoice, forText, say } from './reply.mjs';
 const FILE = new URL('.env', import.meta.url), HOST = process.env.TELEGRAM_HOST ?? 'https://api.telegram.org', LIMIT = 20 * 1024 * 1024;
 const env = Object.fromEntries((existsSync(FILE) ? readFileSync(FILE, 'utf8') : '').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
 const save = () => writeFileSync(FILE, Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
-const ask = q => new Promise(ok => { const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true }); let muted = false; const write = rl._writeToOutput.bind(rl); rl._writeToOutput = s => { if (!muted || s.includes('\n')) write(s); }; rl.question(q, a => { rl.close(); console.log(`  (${a.trim().length} characters)`); ok(a.trim()); }); muted = true; });
+// Asks for the token on a page that only this computer can open. It goes straight into bot/.env.
+const PAGE = bad => `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>رمسة على تليجرام</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#02183c;color:#fff;font:18px/1.7 "Segoe UI",Tahoma,sans-serif;padding:20px}main{width:min(620px,100%)}h1{font-size:2.2rem;margin:0 0 6px}ol{padding-inline-start:1.3em}a{color:#ffb02e}label{display:block;font-weight:700;margin:22px 0 8px}input{width:100%;padding:15px;font:17px Consolas,monospace;direction:ltr;border:3px solid #2fd0c0;border-radius:6px;background:#fff3dc;color:#02183c}input:focus-visible,button:focus-visible{outline:3px solid #ffb02e;outline-offset:3px}#say{min-height:1.8em;margin:10px 0;font-weight:600}button{font:700 18px "Segoe UI",Tahoma,sans-serif;padding:13px 30px;border:0;border-radius:6px;background:#ffb02e;color:#02183c;cursor:pointer}button:disabled{opacity:.45;cursor:default}.bad{color:#ff8fa0}.ok{color:#2fd0c0}</style>
+<main><h1>الصق توكن البوت</h1><ol><li>افتح <a href="https://t.me/BotFather" target="_blank" rel="noopener">BotFather</a>، واضغط على السطر الذي فيه التوكن ليُنسخ.</li><li>الصقه هنا بالضغط على Ctrl + V.</li></ol>
+<form><label for="t">التوكن</label><input id="t" autocomplete="off" spellcheck="false" autofocus placeholder="123456789:AAE..."><p id="say" role="status" class="bad">${bad}</p><button disabled>احفظ وشغّل رمسة</button></form></main>
+<script>const t=document.getElementById('t'),s=document.getElementById('say'),b=document.querySelector('button'),f=document.querySelector('form');const find=v=>(v.match(/\\d{6,}:[\\w-]{30,}/)||[])[0];
+t.oninput=()=>{const k=find(t.value);if(k)t.value=k;b.disabled=!k;s.className=k?'ok':'bad';s.textContent=k?'التوكن مكتمل. اضغط الزر.':t.value?'هذا ليس توكنًا كاملًا. انسخ السطر كله من BotFather.':''};
+f.onsubmit=async e=>{e.preventDefault();b.disabled=true;s.className='ok';s.textContent='نتأكد من التوكن...';try{const r=await(await fetch(location.pathname,{method:'POST',body:find(t.value)})).json();if(r.ok){f.innerHTML='<p class="ok" style="font-size:1.4rem;font-weight:700">تم الحفظ. يبدأ تشغيل رمسة الآن.</p><p>افتح البوت بعد نحو نصف دقيقة: <a href="https://t.me/'+r.name+'">@'+r.name+'</a><br>واترك الشاشة السوداء مفتوحة.</p>'}else{s.className='bad';s.textContent=r.why;b.disabled=false}}catch{s.className='bad';s.textContent='انقطع الاتصال بالبرنامج. شغّله من جديد.'}}</script></html>`;
+
+function askOnPage(bad = '') {
+  const path = '/' + randomBytes(12).toString('hex');
+  return new Promise(ok => {
+    const server = createServer((q, r) => {
+      const mine = `127.0.0.1:${server.address().port}`;
+      if (q.headers.host !== mine || q.url !== path || (q.method === 'POST' && q.headers.origin !== `http://${mine}`)) return r.writeHead(404).end();
+      if (q.method === 'GET') return r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }).end(PAGE(bad));
+      let b = ''; q.on('data', d => { b += d; if (b.length > 500) q.destroy(); }); q.on('end', async () => {
+        const end = o => r.writeHead(200, { 'content-type': 'application/json', connection: 'close' }).end(JSON.stringify(o));
+        if (!/^\d+:[\w-]{30,}$/.test(b)) return end({ why: 'هذا ليس توكنًا كاملًا.' });
+        env.TELEGRAM = b;
+        try { const bot = await call('getMe'); save(); end({ ok: true, name: bot.username }); server.close(); ok(bot); }
+        catch (e) { env.TELEGRAM = ''; end({ why: e.code ? 'رفض تليجرام هذا التوكن. انسخ أحدث توكن من BotFather.' : 'لا يوجد اتصال بتليجرام. تحقق من الإنترنت وحاول مرة أخرى.' }); }
+      });
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const url = `http://127.0.0.1:${server.address().port}${path}`; console.log(`A page opened in your browser. Paste the bot token there.\nIf it did not open, use this address: ${url}\n`);
+      const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+      spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref();
+    });
+  });
+}
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 
 async function call(method, body = {}, seconds = 30) {
@@ -21,9 +52,9 @@ async function call(method, body = {}, seconds = 30) {
 console.log('\nRAMSA on Telegram\n');
 let me;
 while (!me) {
-  while (!/^\d+:[\w-]{30,}$/.test(env.TELEGRAM ?? '')) { if (env.TELEGRAM) console.log('That is not a bot token. It looks like 123456789:AAE...'); env.TELEGRAM = await ask('Bot token from @BotFather (paste, then Enter; it stays hidden): '); }
-  try { me = await call('getMe'); save(); }
-  catch (e) { if (e.code === 401 || e.code === 404) { console.log('Telegram refused the token.'); env.TELEGRAM = ''; } else { console.log('No connection to Telegram. Trying again...'); await wait(5000); } }
+  if (!env.TELEGRAM) { me = await askOnPage(); break; }
+  try { me = await call('getMe'); }
+  catch (e) { if (e.code === 401 || e.code === 404) { env.TELEGRAM = ''; me = await askOnPage('رفض تليجرام التوكن المحفوظ. الصق توكنًا جديدًا.'); } else { console.log('No connection to Telegram. Trying again...'); await wait(5000); } }
 }
 if (!existsSync(ffmpeg)) { console.log('Downloading the audio tool...'); execFileSync(process.execPath, [fileURLToPath(new URL('node_modules/ffmpeg-static/install.js', import.meta.url))], { stdio: 'inherit' }); }
 console.log('Loading the model...'); await wake();
