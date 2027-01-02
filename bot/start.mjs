@@ -2,6 +2,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { createInterface } from 'node:readline';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import ffmpeg from 'ffmpeg-static';
 import { bin, install, Tunnel } from 'cloudflared';
 import { open } from './server.mjs';
 import { wake } from './check.mjs';
@@ -29,6 +32,9 @@ for (;;) {
   if (r.ok) { console.log(`Number: ${r.data.display_phone_number}`); break; }
   console.log(`Meta refused the token: ${r.data.error?.message ?? 'unknown reason'}\nGenerate a new one on the Meta page.`); env.TOKEN = ''; save();
 }
+
+// Some npm versions skip install scripts, so fetch the audio tool here if it is missing.
+if (!existsSync(ffmpeg)) { console.log('Downloading the audio tool...'); execFileSync(process.execPath, [fileURLToPath(new URL('node_modules/ffmpeg-static/install.js', import.meta.url))], { stdio: 'inherit' }); }
 
 console.log('Loading the model. The first time downloads about 150 MB...'); await wake();
 await open({ token: env.TOKEN, secret: env.APP_SECRET, verify: env.VERIFY, phone: env.PHONE_ID });
