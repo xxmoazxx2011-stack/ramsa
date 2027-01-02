@@ -1,6 +1,6 @@
 // Loads the open model once, then turns audio into features and text. Audio never leaves the device.
 import { LIBRARY, MODEL } from './config.js';
-let T, model, proc, ready;
+let T, model, proc, ready, ears = null;
 
 // The page loads the library from its address. The WhatsApp program passes its own copy and device.
 export function load(onProgress = () => {}, own = null) {
@@ -37,6 +37,9 @@ export async function embed(x) {
   return out;
 }
 
+// The programs can listen with a larger model. The small one still feeds the voice check.
+export const listen = e => { ears = e; };
+
 // The language being spoken: the same model names it from the first 30 seconds.
 async function tongueOf(input_features) {
   const g = model.generation_config, out = await model({ input_features, decoder_input_ids: new T.Tensor('int64', [BigInt(g.decoder_start_token_id)], [1, 1]) });
@@ -45,14 +48,15 @@ async function tongueOf(input_features) {
   return best;
 }
 
-export async function transcribe(x) {
+export async function transcribe(x, quick = false) {
   let text = '', tongue = null;
   for (let at = 0; at < x.length; at += 464000) {
     const part = x.slice(at, at + 464000); if (at && part.length < 16000) break;
     const { input_features } = await proc(part);
     if (!tongue) try { tongue = await tongueOf(input_features); } catch (e) { console.warn(e); tongue = 'ar'; }
-    const ids = await model.generate({ input_features, language: tongue, task: 'transcribe', max_new_tokens: 200, no_repeat_ngram_size: 4 });
-    text += ' ' + proc.batch_decode(ids, { skip_special_tokens: true })[0];
+    const big = ears && !quick, by = big ? ears : { model, proc }, input = big ? (await ears.proc(part)).input_features : input_features;
+    const ids = await by.model.generate({ input_features: input, language: tongue, task: 'transcribe', max_new_tokens: 200, no_repeat_ngram_size: 4 });
+    text += ' ' + by.proc.batch_decode(ids, { skip_special_tokens: true })[0];
   }
   return { text: text.trim(), tongue };
 }

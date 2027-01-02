@@ -17,5 +17,8 @@ if not exist node_modules\.ready (
   exit /b
 )
 :run
+rem Keep the token that an earlier copy in the same folder already saved.
+if not exist .env for /d %%d in ("%~dp0..\..\..\*") do if not exist .env if exist "%%d\RAMSA\bot\.env" copy "%%d\RAMSA\bot\.env" .env >nul
+node update.mjs
 node telegram.mjs
 pause

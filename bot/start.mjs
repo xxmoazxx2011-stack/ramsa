@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import ffmpeg from 'ffmpeg-static';
 import { bin, install, Tunnel } from 'cloudflared';
 import { open } from './server.mjs';
-import { wake } from './check.mjs';
+import { wake, sharpen } from './check.mjs';
 
 const FILE = new URL('.env', import.meta.url), GRAPH = 'https://graph.facebook.com/v25.0';
 const env = Object.fromEntries((existsSync(FILE) ? readFileSync(FILE, 'utf8') : '').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
@@ -71,3 +71,4 @@ for (let i = 0; i < 8 && !linked; i++) { // a new address needs a few seconds to
   linked = r.ok; if (!linked && i === 7) console.log('Could not link the address: ' + r.data.error?.message);
 }
 console.log(linked ? '\nReady. Forward a voice note to the number. Keep this window open.\n' : '\nNot linked yet. Close this window and start again.\n');
+sharpen(console.log).then(() => console.log('Listening with the better model now.')).catch(e => console.log('The better listening model did not open (' + e.message + '). RAMSA still works, with the smaller one.'));

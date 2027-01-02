@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { writeFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { ears } from './ears.mjs';
 import { load, embed, transcribe } from '../js/engine.js';
 import * as agents from '../js/experts.js';
 import { rules } from '../js/judge.js';
@@ -20,6 +21,7 @@ export const packed = existsSync(join(MODELS, 'onnx-community/whisper-base/onnx/
 if (packed) { library.env.localModelPath = MODELS; library.env.allowLocalModels = true; library.env.allowRemoteModels = false; }
 
 export const wake = () => load(() => {}, { library, device: 'cpu' });
+export const sharpen = log => ears.open(library, MODELS, log);
 
 async function decode(bytes) {
   const file = join(tmpdir(), `ramsa-${randomUUID()}`);
@@ -37,9 +39,12 @@ export async function check(bytes) {
   await wake();
   const x = await decode(bytes); if (x.length < 16000) return { short: true };
   const m = agents.prepare(x), gate = agents.gate(m);
-  const machine = agents.machine(await embed(x)), { text, tongue } = await transcribe(x);
+  const machine = agents.machine(await embed(x));
+  // A scam heard by the quick model is enough to warn at once. Anything else is heard again by the better one.
+  let { text, tongue } = await transcribe(x, true);
+  if (ears.ready && agents.words(text, tongue).risk !== 'high') ({ text, tongue } = await transcribe(x));
   const council = { machine, place: agents.place(m), breath: agents.breath(m), dialect: agents.dialect(text, tongue), words: agents.words(text, tongue) };
-  return { ...rules({ gate, council }), signs: council.words.signs, tongue, limited: gate.limited, seconds: x.length / 16000 };
+  return { ...rules({ gate, council }), signs: council.words.signs, heard: text, sharp: ears.ready, tongue, limited: gate.limited, seconds: x.length / 16000 };
 }
 
 export const readText = text => { const tongue = /[\u0621-\u064A]/.test(text) ? 'ar' : 'en'; return { ...agents.words(text, tongue), tongue }; };

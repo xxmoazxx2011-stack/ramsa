@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import ffmpeg from 'ffmpeg-static';
-import { wake, check, readText } from './check.mjs';
+import { wake, sharpen, check, readText } from './check.mjs';
 import { forVoice, forText, say } from './reply.mjs';
 
 const FILE = new URL('.env', import.meta.url), HOST = process.env.TELEGRAM_HOST ?? 'https://api.telegram.org', LIMIT = 20 * 1024 * 1024;
@@ -75,6 +75,7 @@ async function answer(m) {
 }
 
 console.log(`\nReady. Open https://t.me/${me.username} and forward a voice note. Keep this window open.\n`);
+sharpen(console.log).then(() => console.log('Listening with the better model now.')).catch(e => console.log('The better listening model did not open (' + e.message + '). RAMSA still works, with the smaller one.'));
 for (let offset = 0; ;) {
   let list = [];
   try { list = await call('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] }, 40); }
