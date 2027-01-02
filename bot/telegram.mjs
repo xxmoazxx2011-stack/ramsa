@@ -57,6 +57,13 @@ while (!me) {
   catch (e) { if (e.code === 401 || e.code === 404) { env.TELEGRAM = ''; me = await askOnPage('رفض تليجرام التوكن المحفوظ. الصق توكنًا جديدًا.'); } else { console.log('No connection to Telegram. Trying again...'); await wait(5000); } }
 }
 if (!existsSync(ffmpeg)) { console.log('Downloading the audio tool...'); execFileSync(process.execPath, [fileURLToPath(new URL('node_modules/ffmpeg-static/install.js', import.meta.url))], { stdio: 'inherit' }); }
+// One bot can run in one place only. A copy that starts asks the older copy on this computer to close, then takes over.
+const DOOR = 47811;
+for (let i = 0; i < 20; i++) {
+  const mine = await new Promise(ok => { const d = createServer((q, r) => { const go = q.headers['x-ramsa'] === 'close'; r.end('', () => { if (go) { console.log('\nA newer copy of RAMSA started, so this one is closing.'); process.exit(); } }); }); d.once('error', () => ok(false)); d.listen(DOOR, '127.0.0.1', () => ok(true)); });
+  if (mine) break; if (i === 0) console.log('RAMSA is already open. Closing the older copy...');
+  await fetch(`http://127.0.0.1:${DOOR}/`, { headers: { 'x-ramsa': 'close' }, signal: AbortSignal.timeout(2000) }).catch(() => {}); await wait(500);
+}
 console.log('Loading the model...'); await wake();
 
 const send = (m, text) => call('sendMessage', { chat_id: m.chat.id, text, parse_mode: 'Markdown', link_preview_options: { is_disabled: true }, reply_parameters: { message_id: m.message_id, allow_sending_without_reply: true } });
@@ -76,9 +83,10 @@ async function answer(m) {
 
 console.log(`\nReady. Open https://t.me/${me.username} and forward a voice note. Keep this window open.\n`);
 sharpen(console.log).then(() => console.log('Listening with the better model now.')).catch(e => console.log('The better listening model did not open (' + e.message + '). RAMSA still works, with the smaller one.'));
+let clash = false;
 for (let offset = 0; ;) {
   let list = [];
-  try { list = await call('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] }, 40); }
-  catch (e) { if (e.code === 409) console.log('Another copy of this program, or another service, is using the same bot.'); await wait(3000); continue; }
+  try { list = await call('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] }, 40); if (clash) { clash = false; console.log('This window is the only one now. All good.'); } }
+  catch (e) { if (e.code === 409 && !clash) { clash = true; console.log('\nRAMSA is open in two windows. Close the other black window and keep this one.\n'); } await wait(3000); continue; }
   for (const u of list) { offset = u.update_id + 1; if (!u.message) continue; console.log('message received'); try { await answer(u.message); } catch (e) { console.log('  ' + e.message); } }
 }
