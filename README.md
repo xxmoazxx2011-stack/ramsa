@@ -18,6 +18,11 @@ Entry for the **Deepfake Detection & Analysis** track of the DeepfakeX Challenge
 
 ![The agents, drawn as one family of robots](docs/img/robots.jpg)
 
+
+[![Watch the RAMSA film](docs/img/film.jpg)](https://xxmoazxx2011-stack.github.io/ramsa/#watch)
+
+The site also has a 45-second film and a screen recording of a real check.
+
 ## The agents
 
 Everything runs inside the browser. The recording is never uploaded.
@@ -67,11 +72,10 @@ flowchart LR
 
 ## Forward it, before you send the money
 
-People receive these voice notes on WhatsApp, so that is where the answer should be.
-
-- **Proposed service:** one saved number, "RAMSA". A person forwards the voice note, and the reply says what to do and why. The chat on the site is a staged concept and no number is open to the public. Such a service would check the audio on a server and delete it afterwards. [WhatsApp policy](https://whatsappbusiness.com/policy/) does not let law enforcement agencies use the business platform, so a non-police body would have to run it, while reports still go to the police.
-- **Telegram version:** `npm run telegram` inside `bot/`, or `start-telegram.bat`, runs the same check behind a Telegram bot. It needs only a bot token and no public address. Messages to a Telegram bot pass through Telegram's servers.
-- **Test program:** [`bot/`](bot/) answers voice notes sent to a Meta test number, with the same agents and judge as the site. Run `npm install` and `npm start` inside it, or `start-windows.bat`. It keeps no recordings, rejects messages Meta did not sign, and stores its keys only in a local `bot/.env`. `npm test` runs it against a pretend Meta server.
+- **Works now, on Telegram:** forward a voice note or a written message to [@RamsaCheckBot](https://t.me/RamsaCheckBot). It answers what to do, why, and what it heard. This is a trial that runs on the project's own computer, so it can be slow or offline. It listens with Whisper large-v3-turbo, a larger model than the one on the site. Messages to a Telegram bot pass through Telegram's servers. The program deletes the audio after the check.
+- **Run it yourself:** `npm run telegram` inside `bot/`, or `start-telegram.bat` on Windows. It needs only a bot token. [`bot/server-setup.sh`](bot/server-setup.sh) puts it on an Ubuntu server so it answers day and night.
+- **Next in the plan, WhatsApp:** one saved number, "RAMSA", so people can forward a message straight from WhatsApp. The program is built but no number is active. [WhatsApp policy](https://whatsappbusiness.com/policy/) does not let law enforcement agencies use the business platform, so a non-police body would have to run it, while reports still go to the police.
+- **WhatsApp program:** [`bot/`](bot/) also answers voice notes sent to a Meta test number, with the same agents and judge as the site. Run `npm install` and `npm start` inside it, or `start-windows.bat`. It keeps no recordings, rejects messages Meta did not sign, and stores its keys only in a local `bot/.env`. `npm test` runs it against a pretend Meta server.
 - **Works today on Android:** add the site to the phone from Chrome, then share a voice note to RAMSA. The check runs inside the phone (`manifest.webmanifest`, `sw.js`, `js/forward.js`).
 
 ## The seal and the report

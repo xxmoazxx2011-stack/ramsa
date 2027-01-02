@@ -9,6 +9,7 @@ import { Loom, murmur } from './loom.js';
 import { Scene } from './scene.js';
 import { scene as demo } from './robots.js';
 import { Show } from './show.js';
+import { Hall } from './hall.js';
 import { Journey } from './journey.js';
 import { seal, code } from './seal.js';
 import { Scales } from './scales.js';
@@ -40,7 +41,7 @@ function paint() {
   { const y = new Date().getFullYear(); $('copy').textContent = t('copy', y > 2027 ? `2027–${y}` : 2027); } $('lang').lang = lang === 'ar' ? 'en' : 'ar'; $('pearl').firstChild.textContent = t('judge'); if (recorder) $('rec').textContent = t('stop');
   for (const s of SEATS) { big($('seat-' + s.id).children[1], t(s.id)); seat(s.id, $('seat-' + s.id).className); const [, a, w, b, c] = $('role-' + s.id).children, K = s.id[0].toUpperCase() + s.id.slice(1); big(a, t(s.id)); w.textContent = t(s.weight); b.textContent = t('a' + K); c.textContent = t('b' + K); }
   $('numbers').replaceChildren(...(TEST ? [[TEST.caught, t('nCaught', TEST.fake)], [TEST.cleared, t('nCleared', TEST.real)], [TEST.wrong, t('nFalse')], [TEST.unsure, t('nUnsure')]].map(([v, x]) => { const d = el('div'); d.append(el('b', Math.round(v * 100) + '%'), el('span', x)); return d; }) : []));
-  scales.weigh(); for (const o of $('sunPlace').options) o.textContent = t('at_' + o.value); scene.words(); say(...status); tiles(); if (last) show(false);
+  hall.words(); scales.weigh(); for (const o of $('sunPlace').options) o.textContent = t('at_' + o.value); scene.words(); say(...status); tiles(); if (last) show(false);
 }
 $('lang').onclick = () => { setLang(lang === 'ar' ? 'en' : 'ar'); keep('lang', lang); speechSynthesis?.cancel(); paint(); };
 
@@ -52,6 +53,7 @@ const still = () => root.classList.contains('a-motion') || matchMedia('(prefers-
 $('loom').onpointermove = e => { const b = $('loom').getBoundingClientRect(); swell.x = (e.clientX - b.left) / b.width; swell.k = 1; };
 const scene = new Scene({ $, t, big, seat, loom, still, seats: SEATS, setMode: m => { mode = m; }, src: SAMPLE });
 const show3d = new Show({ $, t, big, still, questions: Object.fromEntries(SEATS.map(s => [s.id, s.q])) });
+const hall = new Hall({ $, t, big, still, seats: SEATS }); show3d.before = () => hall.drop();
 const scales = new Scales({ $, t, big });
 const journey = new Journey({ $, all, still, loom, cloth, active: () => mode === 'scene' ? scene.over : false });
 const forward = new Forward({ $, still });
@@ -115,7 +117,7 @@ async function check(blob, name) {
     progress = 1; await sleep(350); loom.head = -1; mode = 'done'; loom.draw();
     last = { pic, r, c, g, m, x, text, name, hash: clip.hash, whole, at: new Date() };
     if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('player').src = url;
-    say('done'); const torn = marks().filter(p => p.text !== 'pBreath'); await show3d.verdict(r, torn); show(true); await show3d.leave(); journey.tear();
+    say('done'); const torn = marks().filter(p => p.text !== 'pBreath'); await show3d.verdict(r, torn); show(true); await show3d.leave(); journey.tear(); hall.load();
   } catch (e) { console.error(e); show3d.close(); say(e.key || 'eNet'); SEATS.forEach(s => seat(s.id)); mode = 'rest'; loom.head = -1; }
   finally { body.classList.remove('busy'); for (const b of ['rec', 'file', 'sample']) $(b).disabled = false; $('pearl').classList.remove('work'); }
 }
@@ -220,7 +222,6 @@ scene.prepare();
 
 // Get the 3D council ready once the visitor shows interest, or when the opening scene has finished.
 for (const e of ['pointerenter', 'focusin', 'touchstart']) $('controls').addEventListener(e, () => show3d.prepare(), { once: true, passive: true });
-if (innerWidth > 800) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => show3d.prepare()), 11000);
 
 // Threads of a stolen voice weave its copy when the picture comes into view.
 {

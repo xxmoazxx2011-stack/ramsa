@@ -37,7 +37,7 @@ export function forVoice(r) {
   const w = pick(r.tongue); if (r.short) return W.ar.short;
   const risky = r.risk === 'high' || r.verdict === 'fake', understood = ['ar', 'en'].includes(r.tongue);
   const head = r.risk === 'high' ? w.stop : r.verdict === 'fake' ? w.fake : r.risk === 'none' && r.verdict === 'clear' && r.sharp ? w.quiet : w.wait;
-  const heard = understood && r.heard ? w.heard(r.heard.length > 400 ? r.heard.slice(0, 400) + '…' : r.heard) : '';
+  const heard = understood && r.heard ? w.heard(r.heard.length > 400 ? r.heard.slice(0, 400) + '…' : r.heard).replace(/[*_`[\]]/g, '') : '';
   return join(head, heard, r.signs.length ? w.has(w.list(r.signs.map(s => w.signs[s]))) : '', w.voice[r.verdict], r.limited ? w.limited : '', understood ? '' : w.tongue, risky ? '' : w.rule, w.call, risky ? w.bank + ' ' + w.report : '', w.foot);
 }
 
