@@ -6,11 +6,18 @@ import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { writeFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { load, embed, transcribe } from '../js/engine.js';
 import * as agents from '../js/experts.js';
 import { rules } from '../js/judge.js';
 
 const LONGEST = 90; // seconds
+
+// When the model came with the program, read it from there and never touch the network for it.
+const MODELS = fileURLToPath(new URL('node_modules/@huggingface/transformers/.cache/', import.meta.url));
+export const packed = existsSync(join(MODELS, 'onnx-community/whisper-base/onnx/encoder_model.onnx')) && existsSync(join(MODELS, 'onnx-community/whisper-base/onnx/decoder_model_merged_quantized.onnx'));
+if (packed) { library.env.localModelPath = MODELS; library.env.allowLocalModels = true; library.env.allowRemoteModels = false; }
 
 export const wake = () => load(() => {}, { library, device: 'cpu' });
 

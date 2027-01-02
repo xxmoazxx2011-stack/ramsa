@@ -1,6 +1,6 @@
 // One command: asks for the secrets once, opens a public address, links it to the Meta app and starts answering.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -20,11 +20,14 @@ const ask = (q, hide) => new Promise(ok => {
   rl.question(q, a => { rl.close(); if (hide) console.log(`  (${a.trim().length} characters)`); ok(a.trim()); }); muted = hide;
 });
 const need = async (key, q, hide = false) => { while (!env[key]) { env[key] = await ask(q, hide); if (env[key]) save(); } };
-const graph = async (path, token, body) => { const r = await fetch(`${GRAPH}/${path}`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { ok: r.ok, data: await r.json().catch(() => ({})) }; };
+const graph = async (path, token, body) => { try { const r = await fetch(`${GRAPH}/${path}`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(20000) }); return { ok: r.ok, data: await r.json().catch(() => ({})) }; } catch (e) { return { ok: false, data: { error: { message: `no connection to Meta (${e.message})` } } }; } };
 
 console.log('\nRAMSA on WhatsApp\n');
 await need('APP_ID', 'App ID: '); await need('PHONE_ID', 'Phone Number ID: '); await need('ACCOUNT_ID', 'Messaging account ID: ');
-await need('APP_SECRET', 'App secret (paste, then Enter; it stays hidden): ', true);
+while (!/^[0-9a-f]{32}$/i.test(env.APP_SECRET ?? '')) {
+  if (env.APP_SECRET) console.log('That is not the App secret: it has exactly 32 letters and digits.'); env.APP_SECRET = '';
+  await need('APP_SECRET', 'App secret (paste, then Enter; it stays hidden): ', true);
+}
 env.VERIFY ||= randomBytes(18).toString('hex'); save();
 for (;;) {
   await need('TOKEN', 'Access token (paste, then Enter; it stays hidden): ', true);
@@ -33,18 +36,33 @@ for (;;) {
   console.log(`Meta refused the token: ${r.data.error?.message ?? 'unknown reason'}\nGenerate a new one on the Meta page.`); env.TOKEN = ''; save();
 }
 
+// A new number exists in Meta's system before it is switched on in WhatsApp. Registering it is the last step, and it needs a PIN of our choice.
+const state = async () => (await graph(`${env.PHONE_ID}?fields=status`, env.TOKEN)).data.status;
+let status = await state();
+if (status !== 'CONNECTED') {
+  console.log(`The number is not active on WhatsApp yet (${status ?? 'no status'}). Activating it...`);
+  env.PIN ||= String(randomInt(100000, 1000000)); save();
+  const r = await graph(`${env.PHONE_ID}/register`, env.TOKEN, { messaging_product: 'whatsapp', pin: env.PIN });
+  if (r.ok) { await new Promise(ok => setTimeout(ok, 4000)); status = await state(); console.log(`Activated (${status}).`); }
+  else console.log(`Meta did not activate it: ${r.data.error?.message} [${r.data.error?.code ?? ''} ${r.data.error?.error_subcode ?? ''}] ${r.data.error?.error_user_msg ?? ''} ${r.data.error?.error_data?.details ?? ''}`);
+} else console.log('The number is active on WhatsApp.');
+
 // Some npm versions skip install scripts, so fetch the audio tool here if it is missing.
 if (!existsSync(ffmpeg)) { console.log('Downloading the audio tool...'); execFileSync(process.execPath, [fileURLToPath(new URL('node_modules/ffmpeg-static/install.js', import.meta.url))], { stdio: 'inherit' }); }
 
-console.log('Loading the model. The first time downloads about 150 MB...'); await wake();
+console.log(existsSync(new URL('node_modules/@huggingface/transformers/.cache/onnx-community/whisper-base/onnx/encoder_model.onnx', import.meta.url)) ? '1/4 Loading the model...' : '1/4 Downloading the model, about 150 MB...'); await wake();
+console.log('2/4 Starting the program...');
 await open({ token: env.TOKEN, secret: env.APP_SECRET, verify: env.VERIFY, phone: env.PHONE_ID });
 
 if (!existsSync(bin)) { console.log('Downloading the tunnel tool...'); await install(bin); }
-const tunnel = Tunnel.quick('http://localhost:8787');
+console.log('3/4 Opening a public address...');
+const tunnel = Tunnel.quick('http://127.0.0.1:8787');
+tunnel.on('stderr', d => { if (/ERR|failed|error/i.test(d)) console.log('  ' + String(d).trim().slice(0, 300)); });
 const address = await new Promise((ok, no) => { tunnel.once('url', ok); tunnel.once('exit', c => no(new Error(`tunnel stopped (${c})`))); setTimeout(() => no(new Error('the tunnel took too long')), 60000); });
 process.on('SIGINT', () => { tunnel.stop(); process.exit(); });
 
 await graph(`${env.ACCOUNT_ID}/subscribed_apps`, env.TOKEN, {}).then(r => { if (!r.ok) console.log('Could not link the account: ' + r.data.error?.message); });
+console.log('4/4 Linking the address to Meta...');
 let linked = false;
 for (let i = 0; i < 8 && !linked; i++) { // a new address needs a few seconds to become reachable
   await new Promise(r => setTimeout(r, 5000));
