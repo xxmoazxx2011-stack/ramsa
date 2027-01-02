@@ -84,7 +84,8 @@ The Machine agent learned from 855 Arabic clips. It was then tested once on 117 
 
 The rest got the answer "cannot say". Read this with care:
 
-- It is one small test from the same collection as the training data (Saudi, Egyptian and Standard Arabic). **Emirati voices have not been tested yet.**
+- It is one small test from the same collection as the training data (Saudi, Egyptian and Standard Arabic). Fake Emirati voices and English voices have not been tested yet.
+- **Real Emirati voices:** on 326 clips from [Casablanca](https://huggingface.co/datasets/UBC-NLP/Casablanca) and [Mixat](https://huggingface.co/datasets/sqrk/mixat-tri), compressed to Opus at 20 kbit/s, the Machine agent wrongly accused 4 (1.2%). The clips were used for testing only and are not stored here.
 - On our own example, made with a generator that is not in the collection, the Machine agent answered "cannot say". The Words agent caught the scam.
 
 We also tried the other agents on 130 clips, and changed the rules to match what we saw:
@@ -123,6 +124,7 @@ The first check downloads the speech model (about 200 MB), then the browser keep
 
 ## Limits
 
+- The Words agent reads Arabic and English. The spoken language is recognised automatically. The English wording rules are new and have only been tried on a few written examples.
 - It makes mistakes in both directions. Results are guidance, not legal proof.
 - Generators it has not seen, heavy noise and recordings replayed through a speaker will lower its accuracy.
 - The Lips agent was tried on seven real talking clips only. Matching mouth movement to loudness was too weak to call a video fake, so it marks just one thing: speech of 0.8 seconds or more with the mouth shut. None of the seven had that, but a voice-over would.

@@ -65,7 +65,7 @@ export async function twinTest(x, embed, own) {
   return { state: 'unsure', lean: 0, gap, copy, line: ['twinGap', Math.round(gap * 100)], points: [] };
 }
 
-export const plain = t => t.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064Aa-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+export const plain = t => t.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/(\d),(?=\d)/g, '$1').replace(/[^\u0621-\u064Aa-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
 const DIALECTS = {
   gulf: 'وايد مب هب الحين هالحين يرمس رمسه ارمس شحالك ابا ابغي تبا تبي عيل صج جذي اشوي شلون شلونك ليش بعدين يبا وياك ويا ربعي الريال الياهل خلاص وين شو',
@@ -75,7 +75,8 @@ const DIALECTS = {
   msa: 'سوف لقد الذي التي ليس لماذا اريد الان يجب كان حيث كما ايضا نحن هذه ذلك انه عندما'
 };
 
-export function dialect(text) {
+export function dialect(text, tongue = 'ar') {
+  if (tongue !== 'ar') return { state: 'calm', lean: 0, tongue, points: [], mix: [], line: ['tongue', tongue] };
   const w = plain(text).split(' ').filter(Boolean);
   if (w.length < 4) return { state: 'unsure', lean: 0, line: ['dialectFew'], points: [], mix: [] };
   const hits = Object.entries(DIALECTS).map(([k, v]) => { const set = new Set(v.split(' ')); return [k, w.filter(t => set.has(t)).length]; });
@@ -95,10 +96,23 @@ const SIGNS = [
   ['link', /(رابط|لينك|اضغط|حمل التطبيق|نزل التطبيق|anydesk|اني ديسك|teamviewer)/]
 ];
 
-export function words(text) {
+// The same signs in English. Word groups, not single words, where one word alone is common in honest talk.
+const SIGNS_EN = [
+  ['code', /\b(otp|one time (pass(word|code)?|code|pin)|verification code|security code|(read|give|tell) me (the|your|that) (\w+ )?code|code (you|that you|i) (just )?(got|received|sent)|pin (number|code)|your pin|password|cvv|card (number|details)|passcode)\b/],
+  ['money', /\b(send|transfer|wire|pay|lend|deposit|borrow)( \w+){0,4} (money|cash|dirhams?|dollars?|aed|funds|payment|amount|fee|fine|\d+|hundred|thousand)\b|\b(need|want)( \w+){0,3} (money|cash|\d+ (dirhams?|dollars?))\b|\b(bank account|account number|iban|gift cards?|bitcoin|crypto|western union)\b/],
+  ['rush', /\b(right now|right away|immediately|urgent(ly)?|as soon as possible|asap|hurry|quickly|before (it s|its) too late|within (the|an|one|\d+) (hour|minutes?))\b/],
+  ['secret', /\b((do not|don t|dont|please don t) (tell|say|mention)|between (us|you and me)|keep (it|this) (a )?secret|nobody (can|should|must) know)\b/],
+  ['power', /\b(police|officer|prosecut(or|ion)|court|arrest(ed)?|warrant|immigration|central bank|emirates id|your visa|customs|tax (office|authority))\b/],
+  ['trouble', /\b(in trouble|accident|hospital|emergency|lost my phone|phone (is )?(lost|broken|stolen)|got robbed|stuck|need your help|help me|new number|in jail)\b/],
+  ['link', /\b(click|tap|open)( \w+){0,3} link\b|\b(download|install)( \w+){0,3} app\b|\b(anydesk|any desk|teamviewer|team viewer)\b/]
+];
+const signsIn = tongue => tongue === 'en' ? SIGNS_EN : SIGNS;
+
+export function words(text, tongue = 'ar') {
+  if (tongue !== 'ar' && tongue !== 'en') return { state: 'unsure', lean: 0, risk: null, signs: [], points: [], line: ['wordsTongue', tongue] };
   const t = plain(text);
   if (t.split(' ').length < 3) return { state: 'unsure', lean: 0, risk: null, signs: [], points: [], line: ['wordsFew'] };
-  const signs = SIGNS.filter(s => s[1].test(t)).map(s => s[0]), has = k => signs.includes(k);
+  const signs = signsIn(tongue).filter(s => s[1].test(t)).map(s => s[0]), has = k => signs.includes(k);
   const push = ['rush', 'power', 'trouble'].filter(has).length;
   const risk = has('code') || (has('money') && push) || (has('link') && push) || (has('secret') && push > 1) ? 'high' : signs.length && !(signs.length === 1 && has('rush')) ? 'some' : 'none';
   const line = risk === 'none' ? ['wordsNone'] : ['wordsSigns', signs];
@@ -106,9 +120,9 @@ export function words(text) {
 }
 
 // The transcript words that set off a sign, for highlighting.
-export function caught(text) {
+export function caught(text, tongue = 'ar') {
   const t = plain(text), hit = new Set();
-  for (const [, re] of SIGNS) for (const m of t.matchAll(new RegExp(re.source, 'g'))) for (const w of m[0].split(' ')) if (w.length > 2) hit.add(w);
+  for (const [, re] of signsIn(tongue)) for (const m of t.matchAll(new RegExp(re.source, 'g'))) for (const w of m[0].split(' ')) if (w.length > (tongue === 'en' ? 3 : 2)) hit.add(w);
   return w => { const p = plain(w); return p && [...hit].some(h => p.includes(h)); };
 }
 

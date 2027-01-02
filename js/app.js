@@ -106,8 +106,8 @@ async function check(blob, name) {
     progress = .5; say('hearing'); await run('machine', async () => machine(await embed(x)));
     progress = .66; say('twinning'); await run('twin', () => twinTest(x, embed, c.machine.segs[0]));
     progress = .8; say('writing'); seat('words', 'work'); seat('dialect', 'work'); show3d.focus('words'); show3d.progress(.9); await show3d.beat(700, 60);
-    show3d.rest(true); let text = ''; try { text = await transcribe(x); } catch (e) { console.warn(e); } show3d.rest(false);
-    c.words = words(text); seat('words', c.words.state); show3d.found('words', c.words); await show3d.beat(1700, 0); await run('dialect', () => dialect(text));
+    show3d.rest(true); let text = '', tongue = 'ar'; try { ({ text, tongue } = await transcribe(x)); } catch (e) { console.warn(e); } show3d.rest(false);
+    c.words = words(text, tongue); seat('words', c.words.state); show3d.found('words', c.words); await show3d.beat(1700, 0); await run('dialect', () => dialect(text, tongue));
     progress = .97; say('weighing'); $('pearl').classList.add('work'); show3d.judge();
     const remote = JUDGE_URL && await consent(), [r] = await Promise.all([decide({ gate: g, council: c, seconds: whole, text }, remote, t, lang), show3d.beat(2300, 900)]);
     progress = 1; await sleep(350); loom.head = -1; mode = 'done'; loom.draw();
@@ -132,7 +132,7 @@ function show(fresh) {
   const list = marks(); $('cloth').setAttribute('aria-label', t('woven'));
   $('moments').replaceChildren(...(list.length ? list.map(p => { const li = el('li'), b = el('button'); b.append(el('b', t('listen', clock(p.from), clock(p.to))), el('span', t(p.text)), el('small', t('by', t(p.who)))); b.onclick = () => play(p.from, p.to); li.append(b); return li; }) : [el('li', t('noMarks'))]));
   $('said').replaceChildren(...SEATS.map(s => { const d = el('div'), h = el('div'), n = el('h3'); big(n, t(s.id)); h.append(n, el('em', t(c[s.id].state), c[s.id].state)); d.append(h, el('p', t(...c[s.id].line))); return d; }));
-  const hot = caught(text); $('text').replaceChildren(...(text ? text.split(/\s+/).flatMap(w => [hot(w) ? el('mark', w) : w, ' ']) : [t('noText')]));
+  const hot = caught(text, c.dialect.tongue); $('text').lang = c.dialect.tongue || 'ar'; $('text').replaceChildren(...(text ? text.split(/\s+/).flatMap(w => [hot(w) ? el('mark', w) : w, ' ']) : [t('noText')]));
   $('twinBox').hidden = !c.twin.copy; $('player').classList.toggle('pic', !!last.pic); $('sunBox').hidden = !last.pic; if (fresh && last.pic) sunStart();
   seal($('seal'), hash); $('sealNo').textContent = code(hash); $('stamp').textContent = t('stamp', t(name), clock(whole), at.toLocaleString(lang === 'ar' ? 'ar-AE' : 'en-AE', { dateStyle: 'medium', timeStyle: 'short' }), hash);
   if (last.pic) { const q = c.sun; $('sunSay').className = q.state; $('sunSay').textContent = q.up == null ? '' : t(...q.line); sunDraw(); }

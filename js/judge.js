@@ -7,7 +7,7 @@ export function rules({ gate, council }) {
   const c = council, score = c.machine.lean + c.breath.lean + c.place.lean;
   let verdict = 'unclear';
   // The dialect guides the judge: where the model has not been tested, stronger evidence is needed either way.
-  const near = c.dialect.mix?.[0]?.[0], untested = ['gulf', 'levant'].includes(near), need = untested ? 0.65 : 0.45;
+  const near = c.dialect.mix?.[0]?.[0], untested = ['gulf', 'levant'].includes(near), foreign = c.dialect.tongue, need = untested || foreign ? 0.65 : 0.45;
   if (c.machine.p != null) {
     if (score > need) verdict = 'fake';
     else if (score < -need) verdict = 'clear';
@@ -21,6 +21,7 @@ export function rules({ gate, council }) {
   if (verdict === 'unclear') why.push(gate.limited ? ['whyLimited', gate.why] : ['whyUnclear']);
   if (c.place.state === 'alert') why.push(c.place.line);
   if (untested && !gate.limited) why.push(['whyDialect', near]);
+  if (foreign && !gate.limited) why.push(['whyTongue', foreign]);
   return finish({ verdict, why, risk: c.words.risk, by: 'rules' });
 }
 
