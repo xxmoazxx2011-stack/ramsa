@@ -36,7 +36,7 @@ export class Scene {
     const host = this.$('hero').getBoundingClientRect(), a = this.$('bars').getBoundingClientRect(), b = this.$('loom').getBoundingClientRect(), svg = this.$('threads'), n = 13;
     svg.setAttribute('viewBox', `0 0 ${host.width} ${host.height}`);
     const f = this.$('father').getBoundingClientRect(), c = this.$('bars').closest('.chat').getBoundingClientRect(), ltr = document.documentElement.dir === 'ltr';
-    const px = f.left + f.width * (ltr ? .32 : .68) - host.left, py = f.top + f.height * .43 - host.top, cx = (ltr ? c.right - 4 : c.left + 4) - host.left, cy = c.top + 46 - host.top, near = Math.abs(cx - px);
+    const px = f.left + f.width * (ltr ? .525 : .475) - host.left, py = f.top + f.height * .3 - host.top, cx = (ltr ? c.right - 4 : c.left + 4) - host.left, cy = c.top + 46 - host.top, near = Math.abs(cx - px);
     svg.innerHTML = Array.from({ length: n }, (_, i) => `<path stroke="${COLORS[i % 4]}"/>`).join('') + (f.width && near < 260 && innerWidth > 1150 ? [0, 1, 2, 3, 4].map(i => `<path class="call" stroke="${COLORS[i % 4]}" d="M${cx} ${cy + i * 9}C${cx + (px - cx) * .4} ${cy - 70 + i * 26} ${px + (cx - px) * .35} ${py + 60 - i * 24} ${px} ${py}"/>`).join('') : '');
     this.geo = { x: a.left - host.left, y: a.bottom - host.top - 4, w: a.width, top: b.top - host.top + 2, W: host.width, n };
   }

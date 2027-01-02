@@ -4,7 +4,7 @@
 
 ### [▶ Open the live site | افتح الموقع](https://xxmoazxx2011-stack.github.io/ramsa/)
 
-![The opening scene: a robot agent hears a message in a son's voice and raises the alarm as the scam words arrive](docs/img/opening.jpg)
+![The opening scene: a robot agent sits by a grandfather, hears a message in a son's voice and raises the alarm as the scam words arrive](docs/img/opening.jpg)
 
 *Ramsa* means "talk" in Emirati Arabic, and is also a name for the dialect itself. Not all talk should be believed.
 
